@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -115,6 +115,18 @@ End Sub
 #End Region
 
 #Region Public API
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Dim iH As Int = getPreferredHeight
+    If iH <= 0 Then iH = 130dip
+    Return AddToParent(vHost, 0, 0, iWidth, iH)
+End Sub
+
 Public Sub View As B4XView
 	Dim empty As B4XView
 	If mBase.IsInitialized = False Then Return empty
@@ -242,7 +254,13 @@ Public Sub SetTabContentText(iIndex As Int, sText As String)
     xlbl.TextSize = 14
     xlbl.SetTextAlignment("TOP", "LEFT")
     Dim lblW As Int = pnl.Width - 2 * MI_CONTENT_PAD
-    If lblW < 50dip Then lblW = 200dip
+    If lblW < 50dip Then
+        If mBase.IsInitialized And mBase.Width > 100dip Then
+            lblW = mBase.Width - 2 * MI_CONTENT_PAD
+        Else
+            lblW = 280dip
+        End If
+    End If
     Dim lblH As Int = B4XDaisyVariants.MeasureTextHeightSafe(sText, 14, Typeface.DEFAULT, lblW, 4dip) + 8dip
     pnl.AddView(xlbl, MI_CONTENT_PAD, MI_CONTENT_PAD, lblW, Max(lblH, 30dip))
 End Sub
@@ -329,6 +347,20 @@ Public Sub GetComputedHeight As Int
     If isBox Then contentTopOffset = 4dip
 
     Return tabBarH + maxContentH
+End Sub
+
+Public Sub getPreferredHeight As Int
+    If mBase.IsInitialized And mBase.Height > GetTabHeightDip Then
+        Return mBase.Height
+    End If
+    Dim iCompH As Int = GetComputedHeight
+    If iCompH > 0 Then Return iCompH
+    Return 130dip
+End Sub
+
+Public Sub getPreferredWidth As Int
+    If mBase.IsInitialized And mBase.Width > 0 Then Return mBase.Width
+    Return 100%x
 End Sub
 
 Public Sub setActiveIndex(iValue As Int)
@@ -1021,10 +1053,16 @@ Public Sub Refresh
         If contentH = 0 Then contentH = 60dip
 
         Dim totalH As Int = tabBarHeight + contentH
-        If msHeight <> "h-auto" And msHeight.Length > 0 Then
+        If mBase.IsInitialized And mBase.Height > tabBarHeight Then
             totalH = mBase.Height
             contentH = totalH - tabBarHeight
             If contentH < 0 Then contentH = 0
+        Else If msHeight <> "h-auto" And msHeight.Length > 0 Then
+            Dim parsedH As Int = B4XDaisyVariants.TailwindSizeToDip(msHeight, 0)
+            If parsedH > tabBarHeight Then
+                totalH = parsedH
+                contentH = totalH - tabBarHeight
+            End If
         End If
 
         If msPlacement = "bottom" Then
@@ -1069,6 +1107,11 @@ Public Sub Refresh
                 Else
                     pnl.SetColorAndBorder(base100Color, contentBorderWidth, base300Color, contentRadius)
                     pnl.SetLayoutAnimated(0, 0, 0, pnlW, pnlH)
+                End If
+                If pnl.NumberOfViews = 1 Then
+                    Dim vChild As B4XView = pnl.GetView(0)
+                    Dim iChildW As Int = pnlW - 2 * MI_CONTENT_PAD
+                    If iChildW > 50dip Then vChild.Width = iChildW
                 End If
                 If pnl.Parent.IsInitialized = False Then
                     pnlContentHost.AddView(pnl, 0, 0, pnlContentHost.Width, pnlContentHost.Height)
@@ -1257,8 +1300,13 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 
     For i = 0 To mContentPanels.Size - 1
         Dim pnl As B4XView = mContentPanels.Get(i)
-        If pnl.IsInitialized And pnl.Visible Then
+        If pnl.IsInitialized Then
             pnl.SetLayoutAnimated(0, 0, 0, pnlContentHost.Width, pnlContentHost.Height)
+            If pnl.NumberOfViews = 1 Then
+                Dim vChild As B4XView = pnl.GetView(0)
+                Dim iChildW As Int = pnlContentHost.Width - 2 * MI_CONTENT_PAD
+                If iChildW > 50dip Then vChild.Width = iChildW
+            End If
         End If
     Next
     inResize = False

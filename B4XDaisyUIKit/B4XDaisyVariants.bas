@@ -22,6 +22,10 @@ Sub Process_Globals
 	
 	Public Const LINE_HEIGHT_DEFAULT As Float = 1.5
 	Private argCache As Map
+	' Perf: process-wide cache for the EnjoyHint display font (classes cannot
+	' hold Process_Globals, so the shared font lives here instead).
+	Private EnjoyHintFontCache As B4XFont
+	Private EnjoyHintFontReady As Boolean = False
 End Sub
 
 ' Converts HSL (Hue 0..360, Saturation 0..1, Lightness 0..1, Alpha 0..255) to ARGB Color Int
@@ -2298,6 +2302,22 @@ Public Sub MeasureTextHeightSafe(sText As String, fTextSize As Float, oTf As Obj
     Dim lines As Int = Ceil(r.Width / iWidth)
     Return Max(0, Ceil(r.Height * lines) + fBufferDip)
     #End If
+End Sub
+
+
+' Perf: process-wide EnjoyHint font cache accessors. New subs only; no
+' existing signature touched.
+Public Sub EnjoyHintFontCached As Boolean
+    Return EnjoyHintFontReady
+End Sub
+
+Public Sub GetEnjoyHintFont As B4XFont
+    Return EnjoyHintFontCache
+End Sub
+
+Public Sub SetEnjoyHintFont(fntFont As B4XFont)
+    EnjoyHintFontCache = fntFont
+    EnjoyHintFontReady = True
 End Sub
 
 
@@ -4804,10 +4824,12 @@ Public Sub ValidateControls(lstControls As List) As Boolean
 	Try
 		For Each obj As Object In lstControls
 			Dim target As Object = obj
-			If obj Is B4XView Then
-				Dim v As B4XView = obj
-				If v.Tag <> Null Then target = v.Tag
+			#If B4A
+			If obj Is View Then
+				Dim vwObj As View = obj
+				If vwObj.Tag <> Null Then target = vwObj.Tag
 			End If
+			#End If
 			If target <> Null And xui.SubExists(target, "Validate", 0) Then
 				If CallSub(target, "Validate") = False Then allValid = False
 			End If

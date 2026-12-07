@@ -1,4 +1,4 @@
-B4A=true
+﻿B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -410,6 +410,16 @@ Private Sub DoAutoResize
 	If newH <> mBase.Height Then
 		mBase.Height = newH
 	End If
+End Sub
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
 End Sub
 
 Public Sub View As B4XView

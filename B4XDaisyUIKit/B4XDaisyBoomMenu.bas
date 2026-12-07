@@ -1,4 +1,4 @@
-B4A=true
+﻿B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -182,7 +182,6 @@ Sub Class_Globals
 	Private miOriginalPieceColor As Int
 	Private miOriginalButtonColor As Int
 	Private inResize As Boolean = False
-	Private miBoomStartTime As Long = 0
 End Sub
 #End Region
 
@@ -783,7 +782,6 @@ Public Sub AddToParent(vParent As B4XView, iLeft As Int, iTop As Int, iWidth As 
 			Return mBase
 		End If
 		' Different parent - remove first
-		If B4XDaisyApp.DebugLogs Then Log("BoomMenu.AddToParent: reparenting")
 		If pnlOverlay.IsInitialized And pnlOverlay.Parent.IsInitialized Then pnlOverlay.RemoveViewFromParent
 		mBase.RemoveViewFromParent
 	End If
@@ -793,14 +791,12 @@ Public Sub AddToParent(vParent As B4XView, iLeft As Int, iTop As Int, iWidth As 
 
 	Dim targetW As Int = Max(miTriggerSizeDip, iWidth)
 	Dim targetH As Int = Max(miTriggerSizeDip, iHeight)
-	If B4XDaisyApp.DebugLogs Then Log("BoomMenu.AddToParent: adding mBase at " & iLeft & "," & iTop & " " & targetW & "x" & targetH)
 	vParent.AddView(mBase, iLeft, iTop, targetW, targetH)
 	EnsureOverlayAttached
 	Base_Resize(mBase.Width, mBase.Height)
 
 	mBase.Visible = wasVisible
 	If vTrigger.IsInitialized Then vTrigger.Visible = wasVisible
-	If B4XDaisyApp.DebugLogs Then Log("BoomMenu.AddToParent: done, overlay parent valid=" & pnlOverlay.Parent.IsInitialized)
 	Return mBase
 End Sub
 
@@ -837,7 +833,6 @@ Public Sub UpdateTheme
 End Sub
 
 Public Sub Boom
-	If B4XDaisyApp.DebugLogs Then Log("BoomMenu.Boom: visible=" & mbVisible & " animating=" & mbAnimating & " open=" & mbOpen & " buttons=" & lstButtonRecords.Size)
 	If mbVisible = False Then Return
 	If mbAnimating Then Return
 	If mbOpen Then Return
@@ -865,13 +860,9 @@ Public Sub Boom
 	pnlOverlay.Visible = True
 	pnlBackdrop.Visible = mbBackdropEnabled
 
-	miBoomStartTime = DateTime.Now
 	LayoutPieces
-	If B4XDaisyApp.DebugLogs Then Log($"BoomMenu.T: LayoutPieces=${DateTime.Now - miBoomStartTime}ms"$)
 	LayoutButtons
-	If B4XDaisyApp.DebugLogs Then Log($"BoomMenu.T: LayoutButtons=${DateTime.Now - miBoomStartTime}ms"$)
 	AnimateBoom
-	If B4XDaisyApp.DebugLogs Then Log($"BoomMenu.T: AnimateBoom setup=${DateTime.Now - miBoomStartTime}ms"$)
 
 	If xui.SubExists(mCallBack, mEventName & "_DidShow", 0) Then
 		CallSubDelayed(Me, "FireDidShow")
@@ -880,7 +871,6 @@ End Sub
 
 Private Sub FireDidShow
 	If mbOpen And msState = STATE_BOOMING Then
-		If B4XDaisyApp.DebugLogs Then Log($"BoomMenu.T: DidShow(total)=${DateTime.Now - miBoomStartTime}ms"$)
 		msState = STATE_OPENED
 		mbAnimating = False
 		FireEvent("DidShow")
@@ -888,7 +878,6 @@ Private Sub FireDidShow
 End Sub
 
 Public Sub Reboom
-	If B4XDaisyApp.DebugLogs Then Log("BoomMenu.Reboom: visible=" & mbVisible & " animating=" & mbAnimating & " open=" & mbOpen)
 	If mbVisible = False Then Return
 	If mbAnimating Then Return
 	If Not(mbOpen) Then Return
@@ -1619,13 +1608,11 @@ Private Sub GetTriggerRectInParent As Map
 		m.Put("top", mBase.Top + vTrigger.Top)
 		m.Put("width", vTrigger.Width)
 		m.Put("height", vTrigger.Height)
-		If B4XDaisyApp.DebugLogs Then Log("BoomMenu.GetTriggerRect: " & m.Get("left") & "," & m.Get("top") & " " & m.Get("width") & "x" & m.Get("height"))
 	Else
 		m.Put("left", 0)
 		m.Put("top", 0)
 		m.Put("width", miTriggerSizeDip)
 		m.Put("height", miTriggerSizeDip)
-		If B4XDaisyApp.DebugLogs Then Log("BoomMenu.GetTriggerRect: fallback (views not ready)")
 	End If
 	Return m
 End Sub
@@ -1634,14 +1621,12 @@ End Sub
 #Region Animation
 Private Sub AnimateBoom
 	Dim myToken As Int = miAnimToken
-	If B4XDaisyApp.DebugLogs Then Log("BoomMenu.AnimateBoom: token=" & myToken & " buttons=" & lstButtonRecords.Size)
 
 	Dim indices As List = GetOrderedIndices
 
 	Dim triggerRect As Map = GetTriggerRectInParent
 	Dim startX As Float = triggerRect.Get("left") + (triggerRect.Get("width") / 2)
 	Dim startY As Float = triggerRect.Get("top") + (triggerRect.Get("height") / 2)
-	If B4XDaisyApp.DebugLogs Then Log("BoomMenu.AnimateBoom: startCenter=" & startX & "," & startY)
 
 	Dim paths As List
 	paths.Initialize
@@ -1655,7 +1640,6 @@ Private Sub AnimateBoom
 
 		Dim endX As Float = btnView.Left + btnView.Width / 2
 		Dim endY As Float = btnView.Top + btnView.Height / 2
-		If B4XDaisyApp.DebugLogs Then Log("BoomMenu.AnimateBoom: btn[" & idx & "] endCenter=" & endX & "," & endY)
 
 		Dim pathPoints As List = pathManager.CalculatePath(msBoomType, startX, startY, endX, endY, _
 			pnlButtonLayer.Width, pnlButtonLayer.Height, miDuration)
@@ -1671,7 +1655,6 @@ Private Sub AnimateBoom
 	Dim initialScale As Float = GetButtonInitialScale
 	For i = 0 To paths.Size - 1
 		If myToken <> miAnimToken Then
-			If B4XDaisyApp.DebugLogs Then Log("BoomMenu.AnimateBoom: token cancelled at i=" & i)
 			mbAnimating = False
 			Return
 		End If
@@ -1721,7 +1704,6 @@ Private Sub AnimateBoom
 
 		AnimateAlongPath(btnView, pieceView, pathPoints, durationMs, msEaseType, CreateMap("rec": rec, "isLast": i = paths.Size - 1))
 	Next
-	If B4XDaisyApp.DebugLogs Then Log("BoomMenu.AnimateBoom: complete")
 End Sub
 
 Private Sub AnimateAlongPath(vBtnView As B4XView, vPieceView As B4XView, lstPathPoints As List, iDurationMs As Int, sEaseType As String, mExtra As Map)
@@ -1739,7 +1721,6 @@ Private Sub AnimateAlongPath(vBtnView As B4XView, vPieceView As B4XView, lstPath
 
 	Dim frames As Int = Max(1, iDurationMs / 16)
 	Dim pathLen As Int = lstPathPoints.Size
-	Dim frameLoopStart As Long = DateTime.Now
 
 	For frame = 0 To frames
 		If myToken <> miAnimToken Then Return
@@ -1798,9 +1779,6 @@ Private Sub AnimateAlongPath(vBtnView As B4XView, vPieceView As B4XView, lstPath
 		MorphButtonColor(rec, miOriginalButtonColor)
 	End If
 
-	If isLast Then
-		If B4XDaisyApp.DebugLogs Then Log($"BoomMenu.T: AnimateAlongPath(last) frames=${frames} elapsed=${DateTime.Now - frameLoopStart}ms"$)
-	End If
 	If isLast And xui.SubExists(mCallBack, mEventName & "_DidShow", 0) Then
 		CallSubDelayed(Me, "FireDidShow")
 	End If
@@ -2244,6 +2222,16 @@ Public Sub boombackdrop_Click
 	FireEvent("BackgroundClick")
 End Sub
 #End Region
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
 
 Public Sub View As B4XView
 	Dim empty As B4XView

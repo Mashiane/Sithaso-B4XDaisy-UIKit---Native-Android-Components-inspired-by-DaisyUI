@@ -131,11 +131,14 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
     ' Parent containers (hero image and overlay) fill base
     If inResize Then Return
     inResize = True
-    mImageView.SetLayoutAnimated(0, 0, 0, dWidth, dHeight)
-    mOverlay.SetLayoutAnimated(0, 0, 0, dWidth, dHeight)
+    Dim h As Int = dHeight
+    If h <= 0 Then h = B4XDaisyVariants.TailwindSizeToDip(mHeight, 180dip)
+    mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, dWidth, h)
+    mImageView.SetLayoutAnimated(0, 0, 0, dWidth, h)
+    mOverlay.SetLayoutAnimated(0, 0, 0, dWidth, h)
     
     Dim padDip As Int = B4XDaisyVariants.TailwindSpacingToDip(mPadding, 16dip)
-    mContent.SetLayoutAnimated(0, padDip, padDip, dWidth - (2 * padDip), dHeight - (2 * padDip))
+    mContent.SetLayoutAnimated(0, padDip, padDip, dWidth - (2 * padDip), h - (2 * padDip))
     
     ' Configure flex layout for content
     If mFlexLayout.IsInitialized Then
@@ -561,8 +564,29 @@ End Sub
 
 #End Region
 
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
+
 Public Sub View As B4XView
 	Dim empty As B4XView
 	If mBase.IsInitialized = False Then Return empty
 	Return mBase
+End Sub
+
+Public Sub getPreferredHeight As Int
+    If mBase.IsInitialized And mBase.Height > 0 Then Return mBase.Height
+    Return B4XDaisyVariants.TailwindSizeToDip(mHeight, 180dip)
+End Sub
+
+Public Sub Reflow(iAvailableWidth As Int) As Int
+    Dim h As Int = getPreferredHeight
+    Base_Resize(iAvailableWidth, h)
+    Return mBase.Height
 End Sub

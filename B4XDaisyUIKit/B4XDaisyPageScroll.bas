@@ -269,7 +269,7 @@ Public Sub ScrollToPosition(iPosition As Int, bAnimated As Boolean)
                 Dim jo As JavaObject = svHost
                 jo.RunMethod("smoothScrollTo", Array As Object(0, target))
             Catch
-                Log("B4XDaisyPageScroll.ScrollToPosition: " & LastException.Message)
+                If B4XDaisyApp.DebugLogs Then Log("B4XDaisyPageScroll.ScrollToPosition: " & LastException.Message)
                 svHost.ScrollPosition = target
             End Try
         Else
@@ -321,7 +321,7 @@ Public Sub ScrollToViewWithMargin(vTargetView As B4XView, iMarginTop As Int, bAn
         Loop
         ScrollToPosition(Max(0, target - iMarginTop), bAnimated)
     Catch
-        Log("B4XDaisyPageScroll.ScrollToViewWithMargin: " & LastException.Message)
+        If B4XDaisyApp.DebugLogs Then Log("B4XDaisyPageScroll.ScrollToViewWithMargin: " & LastException.Message)
     End Try
 End Sub
 
@@ -353,7 +353,7 @@ Public Sub IME_HeightChanged(iNewHeight As Int, iOldHeight As Int, oFocusedView 
             SetLayoutAnimated(0, mBase.Left, mBase.Top, mBase.Width, iFullHeight)
         End If
     Catch
-        Log("B4XDaisyPageScroll.IME_HeightChanged: " & LastException.Message)
+        If B4XDaisyApp.DebugLogs Then Log("B4XDaisyPageScroll.IME_HeightChanged: " & LastException.Message)
     End Try
 End Sub
 #End If
@@ -616,6 +616,16 @@ Public Sub getVisible As Boolean
 End Sub
 
 #End Region
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
 
 Public Sub View As B4XView
 	Dim empty As B4XView

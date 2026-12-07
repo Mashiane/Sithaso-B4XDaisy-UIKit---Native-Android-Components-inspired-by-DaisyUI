@@ -1,4 +1,4 @@
-B4A=true
+﻿B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -1512,6 +1512,15 @@ Private Sub ColSVTouch_Event(sMethodName As String, oArgs() As Object) As Object
 End Sub
 #End If
 #End Region
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' The picker needs an explicit height, so it mounts with its computed
+''' height instead of automatic sizing. Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, GetComputedHeight)
+End Sub
 
 Public Sub View As B4XView
 	Dim empty As B4XView

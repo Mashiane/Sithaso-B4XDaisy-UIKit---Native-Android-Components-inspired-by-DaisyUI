@@ -870,6 +870,16 @@ End Sub
 ''' <summary>
 ''' Returns the core view instance.
 ''' </summary>
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
+
 Public Sub View As B4XView
 	Dim empty As B4XView
 	If mBase.IsInitialized = False Then Return empty
@@ -933,10 +943,20 @@ End Sub
 #Region Layout & Drawing
 Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 	If mBase.IsInitialized = False Then Return
-	If pnlSurface.IsInitialized = False Then Return
-
 	If inResize Then Return
 	inResize = True
+	Try
+		Base_ResizeInner(dWidth, dHeight)
+	Catch
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyRange.Base_Resize: " & LastException.Message)
+	End Try
+	inResize = False
+End Sub
+
+Private Sub Base_ResizeInner(dWidth As Double, dHeight As Double)
+	If mBase.IsInitialized = False Then Return
+	If pnlSurface.IsInitialized = False Then Return
+
 	Dim w As Int = Max(1dip, dWidth)
 	Dim h As Int = Max(1dip, dHeight)
 
@@ -987,10 +1007,11 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 		surfaceH = sliderAreaH
 		Dim totalH As Int = labelAboveH + sliderAreaH
 		If rawHintH > 0 Then totalH = totalH + gap + rawHintH
-		If h <> totalH Then
-			h = totalH
-			mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, w, h)
-		End If
+		h = totalH
+	End If
+	If mBase.Width <> w Or mBase.Height <> h Then
+		mBase.Width = w
+		mBase.Height = h
 	End If
 
 	' --- Position label above (left) ---

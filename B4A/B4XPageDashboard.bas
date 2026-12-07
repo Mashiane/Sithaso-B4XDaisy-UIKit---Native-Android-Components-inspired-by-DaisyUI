@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\Pages
 ModulesStructureVersion=1
 Type=Class
@@ -152,6 +152,8 @@ Private Sub PopulateDashboard
 	Dashboard.AddItem("window", "Window", "mockup-window.webp")
 	Dashboard.AddItem("pagescrolldemo", "Page Scroll Demo", "divider.webp")
 	Dashboard.AddItem("navscrolldock", "Nav Scroll Doc", "navbar.webp")
+	Dashboard.AddItem("declarativedemo", "Declarative Scaffold", "navbar.webp")
+	Dashboard.AddItem("flexlayoutdemo", "Declarative Flex & Spacers", "divider.webp")
 	Dashboard.AddItem("enjoyhint", "Enjoy Hint", "alert.webp")
 	Dashboard.AddItem("tagsphere", "Tag Sphere", "canvasspinner.jpeg")
 	Dashboard.AddItem("pdfview", "PDF Viewer", "file-input.webp")

@@ -754,10 +754,30 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
         textColW = Max(textColW, Max(120dip, actW))
     End If
     
-    ' -- Step 2: measure each label's natural text height (font metrics) -------
-    Dim titleH As Int = IIf(mTitleLabel.mBase.Visible,  Max(1dip, Ceil(mTitleLabel.MeasureTextHeight)), 0)
-    Dim valueH As Int = IIf(mValueLabel.mBase.Visible,  Max(1dip, Ceil(mValueLabel.MeasureTextHeight)), 0)
-    Dim descH  As Int = IIf(mDescLabel.mBase.Visible,   Max(1dip, Ceil(mDescLabel.MeasureTextHeight)),  0)
+    ' Width: respect parent-given width (EqualWidths / stats-vertical),
+    '        otherwise shrink-wrap to content (inline-grid behaviour).
+    Dim targetWidth As Int
+    If dWidth > 2dip Then
+        targetWidth = dWidth
+    Else
+        If mFigureSlot.mBase.Visible And mCenterItems = False Then
+            targetWidth = paddingX + textColW + figureGapX + figureSize + paddingX
+        Else
+            targetWidth = paddingX + textColW + paddingX
+        End If
+    End If
+
+    Dim actualTextColW As Int = targetWidth - (paddingX * 2)
+    If mFigureSlot.mBase.Visible And mCenterItems = False Then
+        actualTextColW = targetWidth - (paddingX * 2) - figureGapX - figureSize
+    End If
+    actualTextColW = Max(40dip, actualTextColW)
+
+    ' -- Step 2: measure each label's height at the resolved column width ------
+    Dim bWrap As Boolean = (dWidth > 2dip)
+    Dim titleH As Int = MeasureStatLabelHeight(mTitleLabel, bWrap, actualTextColW)
+    Dim valueH As Int = MeasureStatLabelHeight(mValueLabel, bWrap, actualTextColW)
+    Dim descH  As Int = MeasureStatLabelHeight(mDescLabel, bWrap, actualTextColW)
     Dim actH   As Int = IIf(mActionsSlot.mBase.Visible, 36dip, 0)
     
     ' -- Step 3: sum content height -------------------------------------------
@@ -784,19 +804,6 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
         targetHeight = contentTargetH
     End If
     
-    ' Width: respect parent-given width (stats-vertical stretches all items to same width),
-    '        otherwise shrink-wrap to content (inline-grid behaviour).
-    Dim targetWidth As Int
-    If dWidth > 2dip Then
-        targetWidth = dWidth
-    Else
-        If mFigureSlot.mBase.Visible And mCenterItems = False Then
-            targetWidth = paddingX + textColW + figureGapX + figureSize + paddingX
-        Else
-            targetWidth = paddingX + textColW + paddingX
-        End If
-    End If
-    
     ' -- Step 5: store computed sizes and resize mBase ------------------------
     mContentWidth = targetWidth
     mContentHeight = targetHeight
@@ -805,13 +812,6 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
     Sleep(0)
     
     ' -- Step 6: position labels top-down from paddingY -----------------------
-    ' Re-derive the text column width from the final targetWidth so stretched items
-    ' fill correctly when the parent has expanded us beyond content size.
-    Dim actualTextColW As Int = targetWidth - (paddingX * 2)
-    If mFigureSlot.mBase.Visible And mCenterItems = False Then
-        actualTextColW = targetWidth - (paddingX * 2) - figureGapX - figureSize
-    End If
-    actualTextColW = Max(40dip, actualTextColW)
     
     Dim currentTop  As Int = paddingY
     Dim contentLeft As Int = paddingX
@@ -879,6 +879,15 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
     End If
     
     DrawSeparator(targetWidth, targetHeight)
+End Sub
+
+''' Measures single-line height unless text exceeds the constrained column width.
+Private Sub MeasureStatLabelHeight(vLabel As B4XDaisyText, bWrapCheck As Boolean, iColW As Int) As Int
+    If vLabel.mBase.Visible = False Then Return 0
+    If bWrapCheck And vLabel.MeasureTextWidth > iColW Then
+        Return vLabel.GetPreferredHeight(iColW)
+    End If
+    Return Max(1dip, Ceil(vLabel.MeasureTextHeight))
 End Sub
 
 Private Sub DrawSeparator(iW As Int, iH As Int)
@@ -1182,6 +1191,16 @@ Public Sub getVisible As Boolean
 End Sub
 
 #End Region
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
 
 Public Sub View As B4XView
 	Dim empty As B4XView

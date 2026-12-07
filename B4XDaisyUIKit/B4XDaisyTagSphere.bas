@@ -76,6 +76,9 @@ Sub Class_Globals
 	Private mLastY As Float
 	Private mIsDragging As Boolean
 	Private mLongPressFired As Boolean
+	' Perf: throttle touch-move redraws to ~60fps. Deltas still accumulate
+	' every event, so the end rotation is identical with fewer redraws.
+	Private mLastTouchRedraw As Long
 	Private tmrLongPress As Timer
 	Private tmrFling As Timer
 	Private mFlingVX As Float
@@ -122,7 +125,10 @@ Public Sub CreateView(iWidth As Int, iHeight As Int) As B4XView
 		"Easing": mEasing, _
 		"RotateOnTouch": mRotateOnTouch, _
 		"AutoSpeed": mAutoSpeed, _
-		"Visible": mVisible))
+		"Visible": mVisible, _
+		"CircularAvatars": mCircularAvatars, _
+		"AvatarBorderColor": mAvatarBorderColor, _
+		"AvatarBorderWidth": mAvatarBorderWidth))
 	Return mBase
 End Sub
 
@@ -140,6 +146,9 @@ Public Sub DesignerCreateView(oBase As Object, lblLbl As Label, mProps As Map)
 	mRotateOnTouch = B4XDaisyVariants.GetPropBool(mProps, "RotateOnTouch", mRotateOnTouch)
 	mAutoSpeed = B4XDaisyVariants.GetPropFloat(mProps, "AutoSpeed", mAutoSpeed)
 	mVisible = B4XDaisyVariants.GetPropBool(mProps, "Visible", mVisible)
+	mCircularAvatars = B4XDaisyVariants.GetPropBool(mProps, "CircularAvatars", mCircularAvatars)
+	mAvatarBorderColor = B4XDaisyVariants.GetPropColor(mProps, "AvatarBorderColor", mAvatarBorderColor)
+	mAvatarBorderWidth = B4XDaisyVariants.GetPropFloat(mProps, "AvatarBorderWidth", 2) * 1dip
 	InitTimers
 	RebuildFont
 	mRadiansPerPx = cPI / 90.0 / mSensitivity
@@ -578,7 +587,10 @@ Private Sub mBase_Touch(iAction As Int, fX As Float, fY As Float)
 				ApplyDelta(dx, dy)
 				mLastX = fX
 				mLastY = fY
-				Redraw
+				If DateTime.Now - mLastTouchRedraw >= 16 Then
+					mLastTouchRedraw = DateTime.Now
+					Redraw
+				End If
 			End If
 		Case mBase.TOUCH_ACTION_UP
 			tmrLongPress.Enabled = False
@@ -650,6 +662,12 @@ Private Sub StopAutoLoop
 End Sub
 
 Private Sub tmrFrame_Tick
+	' Perf: park the 16ms loop while hidden. setVisible(True) restarts it
+	' via StartAutoLoop, so no rotation state is lost.
+	If mBase.IsInitialized And mBase.Visible = False Then
+		tmr.Enabled = False
+		Return
+	End If
 	If Not(mAutoRotate) And Not(tmrFling.Enabled) Then
 		tmr.Enabled = False
 		Return
@@ -675,7 +693,8 @@ Private Sub tmrFling_Tick
 	mFlingVX = mFlingVX / 1.07
 	mFlingVY = mFlingVY / 1.07
 	ApplyDelta(mFlingVX, mFlingVY)
-	Redraw
+	' Perf: keep fling physics running while hidden but skip the redraw.
+	If mBase.IsInitialized = False Or mBase.Visible Then Redraw
 	If Abs(mFlingVX) + Abs(mFlingVY) < 0.1 Then
 		StopFling
 		If mAutoRotate Then StartAutoLoop Else tmr.Enabled = False
@@ -697,6 +716,16 @@ Private Sub ParseItems(sText As String)
 	Next
 End Sub
 #End Region
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
 
 Public Sub View As B4XView
 	Dim empty As B4XView

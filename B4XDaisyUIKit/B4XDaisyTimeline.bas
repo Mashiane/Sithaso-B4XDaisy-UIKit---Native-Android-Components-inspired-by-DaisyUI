@@ -533,7 +533,9 @@ Private Sub CreateItem(sStartText As String, oMiddleIcon As Object, sEndText As 
         itm.MiddlePart.SetColorAndBorder(itm.MiddlePart.Color, 0, xui.Color_Transparent, 100dip)
     End If
     
-    pnlItems.AddView(itm.Container, 0, 0, pnlItems.Width, 60dip)
+    If pnlItems.IsInitialized Then
+        pnlItems.AddView(itm.Container, 0, 0, Max(1dip, pnlItems.Width), 60dip)
+    End If
     Return itm
 End Sub
 
@@ -549,7 +551,9 @@ End Sub
 Private Sub CreateContentLabel(vParent As B4XView, sText As String) As B4XDaisyText
     Dim lbl As B4XDaisyText
     lbl.Initialize(Me, "")
-    lbl.AddToParent(vParent, 4dip, 4dip, Max(1dip, mBase.Width - 8dip), 24dip)
+    Dim iW As Int = 100dip
+    If mBase.IsInitialized Then iW = Max(1dip, mBase.Width - 8dip)
+    lbl.AddToParent(vParent, 4dip, 4dip, iW, 24dip)
     lbl.Text = sText
     ' respect designer text size token for both start and end text
     lbl.TextSize = msTextSize
@@ -598,7 +602,7 @@ Public Sub Refresh
         If itm.StartLabel <> Null Then
             Dim lbl As B4XDaisyText = itm.StartLabel
             lbl.TextSize = msTextSize
-            lbl.Base_Resize(lbl.mBase.Width, lbl.mBase.Height)
+            If lbl.mBase.IsInitialized Then lbl.Base_Resize(lbl.mBase.Width, lbl.mBase.Height)
         End If
         If itm.StartBox.IsInitialized Then
             B4XDaisyVariants.ApplyElevation(itm.StartBox, msBoxShadow)
@@ -606,7 +610,7 @@ Public Sub Refresh
         If itm.EndLabel <> Null Then
             Dim lbl As B4XDaisyText = itm.EndLabel
             lbl.TextSize = msTextSize
-            lbl.Base_Resize(lbl.mBase.Width, lbl.mBase.Height)
+            If lbl.mBase.IsInitialized Then lbl.Base_Resize(lbl.mBase.Width, lbl.mBase.Height)
         End If
         If itm.EndBox.IsInitialized Then
             B4XDaisyVariants.ApplyElevation(itm.EndBox, msBoxShadow)
@@ -802,6 +806,16 @@ End Sub
 ''' <summary>
 ''' Gets the base view.
 ''' </summary>
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
+
 Public Sub View As B4XView
 	Dim empty As B4XView
 	If mBase.IsInitialized = False Then Return empty
@@ -843,6 +857,12 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
         
         For i = 0 To mItems.Size - 1
             Dim itm As TimelineItem = mItems.Get(i)
+            If pnlItems.IsInitialized Then
+                If itm.Container.Parent <> pnlItems Then
+                    If itm.Container.Parent.IsInitialized Then itm.Container.RemoveViewFromParent
+                    pnlItems.AddView(itm.Container, 0, 0, Max(1dip, pnlItems.Width), 60dip)
+                End If
+            End If
             Dim itemH As Int = Max(60dip, CalculateItemHeight(itm, dWidth))
             
             itm.Container.SetLayoutAnimated(0, 0, currentPos, dWidth, itemH)
@@ -968,6 +988,12 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
         
         For i = 0 To mItems.Size - 1
             Dim itm As TimelineItem = mItems.Get(i)
+            If pnlItems.IsInitialized Then
+                If itm.Container.Parent <> pnlItems Then
+                    If itm.Container.Parent.IsInitialized Then itm.Container.RemoveViewFromParent
+                    pnlItems.AddView(itm.Container, 0, 0, 120dip, Max(1dip, pnlItems.Height))
+                End If
+            End If
             ' Horizontal items can be as wide as they need to be, but let's give them some reasonable space
             Dim requiredW As Int = GetLabelRequiredHostWidth(itm.EndLabel, 240dip)
             requiredW = Max(requiredW, GetLabelRequiredHostWidth(itm.StartLabel, 240dip))
@@ -1119,6 +1145,7 @@ Private Sub LayoutLabelInHost(oLabelObj As Object, vHost As B4XView, iHostW As I
     ' Only add to parent if not already there, otherwise just set layout
     ' This prevents the "duplicate text" issue during Resize/Refresh
     If lbl.mBase.Parent <> vHost Then
+        If lbl.mBase.Parent.IsInitialized Then lbl.mBase.RemoveViewFromParent
         Dim topOffset As Int = (iHostH - h) / 2
         lbl.AddToParent(vHost, LABEL_CONTENT_INSET, topOffset, w, h)
     Else

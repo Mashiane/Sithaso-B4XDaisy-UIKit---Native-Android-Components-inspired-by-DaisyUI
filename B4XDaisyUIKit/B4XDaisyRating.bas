@@ -598,6 +598,16 @@ End Sub
 ''' <summary>
 ''' Returns the core view instance.
 ''' </summary>
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
+
 Public Sub View As B4XView
 	Dim empty As B4XView
 	If mBase.IsInitialized = False Then Return empty
@@ -683,6 +693,18 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 
 	If inResize Then Return
 	inResize = True
+	Try
+		Base_ResizeInner(dWidth, dHeight)
+	Catch
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyRating.Base_Resize: " & LastException.Message)
+	End Try
+	inResize = False
+End Sub
+
+Private Sub Base_ResizeInner(dWidth As Double, dHeight As Double)
+	If mBase.IsInitialized = False Then Return
+	If pnlSurface.IsInitialized = False Then Return
+
 	Dim w As Int = Max(1dip, dWidth)
 	Dim h As Int = Max(1dip, dHeight)
 
@@ -718,17 +740,18 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 		surfaceH = bandH
 		Dim totalH As Int = labelAboveH + bandH
 		If rawHintH > 0 Then totalH = totalH + gap + rawHintH
-		If h <> totalH Then
-			h = totalH
-			mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, w, h)
-		End If
+		h = totalH
+	End If
+	If mBase.Width <> w Or mBase.Height <> h Then
+		mBase.Width = w
+		mBase.Height = h
 	End If
 
 	' --- Position label above ---
 	If labelAboveH > 0 Then
 		pnlLabelAbove.Visible = True
 		pnlLabelAbove.SetLayoutAnimated(0, 0, 0, w, labelAboveH)
-		lblLabelAbove.SetLayoutAnimated(0, 2dip, 2dip, w - 4dip, measuredLabelH)
+		lblLabelAbove.SetLayoutAnimated(0, 2dip, 2dip, Max(1dip, w - 4dip), measuredLabelH)
 		Dim labelAboveColor As Int = ResolveLabelAboveColor
 		ApplyRequiredLabelText(lblLabelAbove, ResolveLabelAboveText, labelAboveColor, ResolveRequiredStarColor(labelAboveColor))
 		lblLabelAbove.TextSize = B4XDaisyVariants.ResolveLabelSizeDip(mSize)
@@ -766,7 +789,7 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 		lblHintText.TextColor = hintColor
 		Dim hintY As Int = surfaceY + surfaceH + gap
 		pnlHintText.SetLayoutAnimated(0, 0, hintY, w, rawHintH)
-		lblHintText.SetLayoutAnimated(0, 2dip, 2dip, w - 4dip, rawHintH)
+		lblHintText.SetLayoutAnimated(0, 2dip, 2dip, Max(1dip, w - 4dip), rawHintH)
 	Else
 		If pnlHintText.IsInitialized Then
 			pnlHintText.Visible = False

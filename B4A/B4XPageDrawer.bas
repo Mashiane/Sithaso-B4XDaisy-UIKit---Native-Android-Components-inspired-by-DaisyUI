@@ -203,6 +203,7 @@ Private Sub BuildLeftSidebar(SidePanel As B4XView, Width As Int, Height As Int)
 	sideMenu.AddItem("divider", "Divider")
 	sideMenu.AddItem("drawer", "Drawer")
 	sideMenu.SetItemActive("drawer", True)
+	sideMenu.AddItem("drawerdock", "Drawer + Dock Demo")
 	sideMenu.AddItem("drawerrail", "Drawer (Mini-Rail)")
 	sideMenu.AddItem("drawertree", "Drawer (Tree)")
 	sideMenu.AddItem("footer", "Footer")
@@ -261,6 +262,10 @@ End Sub
 
 Private Sub sideMenu_ItemClick (Tag As Object, Text As String)
 	mainDrawer.Close
+	If Text = "Drawer + Dock Demo" Then
+		B4XPages.MainPage.ShowPageWithLoader("drawerdock")
+		Return
+	End If
 	#If B4A
 	ToastMessageShow("Selected: " & Text, False)
 	#End If

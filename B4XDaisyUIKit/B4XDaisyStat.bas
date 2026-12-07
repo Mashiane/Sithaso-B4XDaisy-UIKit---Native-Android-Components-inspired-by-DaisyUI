@@ -145,6 +145,20 @@ Public Sub Refresh
     ' -- Phase 1: auto-size every item to its own content (inline-grid: shrink-wrap) --
     For i = 0 To itemCount - 1
         Dim itm As B4XDaisyStatItem = mItems.Get(i)
+        If itm.mBase.IsInitialized = False Then
+            itm.CreateView(Max(1dip, mBase.Width), 100dip)
+        End If
+        If mItemsPanel.IsInitialized Then
+            If itm.mBase.Parent <> mItemsPanel Then
+                If itm.mBase.Parent.IsInitialized Then itm.mBase.RemoveViewFromParent
+                mItemsPanel.AddView(itm.mBase, 0, 0, itm.mBase.Width, itm.mBase.Height)
+            End If
+        Else If mBase.IsInitialized Then
+            If itm.mBase.Parent <> mBase Then
+                If itm.mBase.Parent.IsInitialized Then itm.mBase.RemoveViewFromParent
+                mBase.AddView(itm.mBase, 0, 0, itm.mBase.Width, itm.mBase.Height)
+            End If
+        End If
         itm.Orientation = mOrientation
         itm.ShowSeparator = (i < itemCount - 1)
         itm.Refresh
@@ -234,7 +248,7 @@ Public Sub Refresh
             cardH = maxH
         End If
         
-        mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, cardW, cardH)
+        mBase.SetLayoutAnimated(0, Max(0, mBase.Left), Max(0, mBase.Top), cardW, cardH)
         If mHScroll.IsInitialized Then
             mHScroll.Width = cardW
             mHScroll.Height = cardH
@@ -266,7 +280,7 @@ Public Sub Refresh
         
         mContentWidth = cardW2
         mContentHeight = cardH2
-        mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, cardW2, cardH2)
+        mBase.SetLayoutAnimated(0, Max(0, mBase.Left), Max(0, mBase.Top), cardW2, cardH2)
         If mHScroll.IsInitialized Then
             mHScroll.Width = cardW2
             mHScroll.Height = cardH2
@@ -276,19 +290,23 @@ Public Sub Refresh
     Sleep(0)
 End Sub
 
-Public Sub AddItem(Item As B4XDaisyStatItem)
-    If mItems.IndexOf(Item) = -1 Then mItems.Add(Item)
-    If Item.mBase.IsInitialized = False Then
-        Item.CreateView(mBase.Width, 100dip)
-    End If
-    ' Add to the internal scroll panel (or mBase if scroll not yet created)
-    If mItemsPanel.IsInitialized Then
-        If Item.mBase.Parent <> mItemsPanel Then
-            mItemsPanel.AddView(Item.mBase, 0, 0, Item.mBase.Width, Item.mBase.Height)
+Public Sub AddItem(itemStat As B4XDaisyStatItem)
+    If mItems.IndexOf(itemStat) = -1 Then mItems.Add(itemStat)
+    If mBase.IsInitialized Then
+        If itemStat.mBase.IsInitialized = False Then
+            itemStat.CreateView(Max(1dip, mBase.Width), 100dip)
         End If
-    Else
-        If Item.mBase.Parent <> mBase Then
-            mBase.AddView(Item.mBase, 0, 0, Item.mBase.Width, Item.mBase.Height)
+        ' Add to the internal scroll panel (or mBase if scroll not yet created)
+        If mItemsPanel.IsInitialized Then
+            If itemStat.mBase.Parent <> mItemsPanel Then
+                If itemStat.mBase.Parent.IsInitialized Then itemStat.mBase.RemoveViewFromParent
+                mItemsPanel.AddView(itemStat.mBase, 0, 0, itemStat.mBase.Width, itemStat.mBase.Height)
+            End If
+        Else
+            If itemStat.mBase.Parent <> mBase Then
+                If itemStat.mBase.Parent.IsInitialized Then itemStat.mBase.RemoveViewFromParent
+                mBase.AddView(itemStat.mBase, 0, 0, itemStat.mBase.Width, itemStat.mBase.Height)
+            End If
         End If
     End If
     ' Don't call Refresh here - caller should set item properties first, then call Refresh.
@@ -601,6 +619,16 @@ Public Sub getVisible As Boolean
 End Sub
 
 #End Region
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
 
 Public Sub View As B4XView
 	Dim empty As B4XView

@@ -11,6 +11,9 @@ Sub Class_Globals
     Private Root As B4XView
     Private xui As XUI
     Private List1K As B4XDaisyList
+    ' Perf: skip full 1000-row rebuild when resize delivers identical dims.
+    Private LastListW As Int = -1
+    Private LastListH As Int = -1
 End Sub
 #End Region
 
@@ -27,6 +30,9 @@ End Sub
 
 #Region Rendering
 Private Sub BuildList(Width As Int, Height As Int)
+    If Width = LastListW And Height = LastListH And LastListW > 0 Then Return
+    LastListW = Width
+    LastListH = Height
     List1K.Clear
     List1K.Initialize(Me, "List1K")
     List1K.Rounded = "rounded-box"

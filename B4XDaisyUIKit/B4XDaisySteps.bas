@@ -125,6 +125,16 @@ End Sub
 ''' <summary>
 ''' Returns the public base view.
 ''' </summary>
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
+
 Public Sub View As B4XView
 	Dim empty As B4XView
 	If mBase.IsInitialized = False Then Return empty
@@ -555,6 +565,16 @@ Public Sub GetComputedHeight As Int
     End If
 End Sub
 
+Public Sub getPreferredHeight As Int
+    Return GetComputedHeight
+End Sub
+
+Public Sub Reflow(iAvailableWidth As Int) As Int
+    If mBase.IsInitialized = False Then Return GetComputedHeight
+    Base_Resize(iAvailableWidth, GetComputedHeight)
+    Return GetComputedHeight
+End Sub
+
 Private Sub ApplyBoxModel
     If mContentPanel.IsInitialized = False Then Return
     Dim box As Map = B4XDaisyBoxModel.CreateDefaultModel
@@ -645,6 +665,9 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
     If mBase.IsInitialized = False Then Return
     If inResize Then Return
     inResize = True
+    Dim reqH As Int = GetComputedHeight
+    Dim targetH As Int = IIf(dHeight > 0, dHeight, reqH)
+    mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, dWidth, targetH)
     Refresh
     inResize = False
 End Sub

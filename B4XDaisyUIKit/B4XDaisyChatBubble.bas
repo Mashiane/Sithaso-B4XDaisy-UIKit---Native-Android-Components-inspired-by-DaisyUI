@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -164,6 +164,16 @@ Public Sub AddToParentAt(vParent As B4XView, iLeft As Int, iTop As Int, iWidth A
 	Dim h As Int = Max(1dip, iHeight)
 	Dim v As B4XView = CreateView(w, h)
 	vParent.AddView(v, iLeft, iTop, w, h)
+End Sub
+
+''' <summary>
+''' Mounts the component declaratively into a parent staging host (used by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls).
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+	AddToParentAt(vHost, 0, 0, iWidth, 0)
+	Return mBase
 End Sub
 
 Public Sub View As B4XView
@@ -362,10 +372,24 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 	If pnlRow.IsInitialized = False Then Return
 	If inResize Then Return
 	inResize = True
-	Dim contentRect As B4XRect = ResolveContentRectForBounds(dWidth, dHeight)
+	Dim h As Int = dHeight
+	If h <= 0 Then h = MeasureHeight(dWidth)
+	If mBase.IsInitialized Then mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, dWidth, h)
+	Dim contentRect As B4XRect = ResolveContentRectForBounds(dWidth, h)
 	pnlRow.SetLayoutAnimated(0, contentRect.Left, contentRect.Top, contentRect.Width, contentRect.Height)
 	LayoutNow(contentRect.Width, contentRect.Height)
 	inResize = False
+End Sub
+
+Public Sub getPreferredHeight As Int
+	If mBase.IsInitialized And mBase.Width > 0 Then Return MeasureHeight(mBase.Width)
+	Return 60dip
+End Sub
+
+Public Sub Reflow(iAvailableWidth As Int) As Int
+	Dim h As Int = MeasureHeight(iAvailableWidth)
+	Base_Resize(iAvailableWidth, h)
+	Return h
 End Sub
 
 Public Sub setId(sValue As String)
@@ -478,6 +502,16 @@ Public Sub SetAvatarBitmap(bmpBmp As B4XBitmap, oTag As Object)
 	AvatarBmp = bmpBmp
 	AvatarTag = oTag
 	If ivAvatar.IsInitialized Then DrawAvatar
+End Sub
+
+Public Sub SetAvatarImage(sImage As String)
+	If sImage.Length = 0 Then Return
+	Try
+		Dim bmp As B4XBitmap = xui.LoadBitmapResize(File.DirAssets, sImage, mAvatarSize, mAvatarSize, True)
+		SetAvatarBitmap(bmp, sImage)
+	Catch
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyChatBubble.SetAvatarImage: " & LastException.Message)
+	End Try
 End Sub
 
 Public Sub SetAvatarStatus(sMode As String)

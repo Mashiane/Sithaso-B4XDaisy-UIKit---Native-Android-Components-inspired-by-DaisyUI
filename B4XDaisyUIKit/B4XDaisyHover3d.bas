@@ -596,8 +596,12 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
     If mBase.IsInitialized = False Then Return
     If inResize Then Return
     inResize = True
-    ApplyConfiguredHostSize
-    LayoutHoverHost(dWidth, dHeight)
+    Dim hostW As Int = Max(1dip, dWidth)
+    Dim hostH As Int = Max(1dip, dHeight)
+    If hostH <= 1dip And mBase.Height > 1dip Then hostH = mBase.Height
+    If hostH <= 1dip Then hostH = 180dip
+    mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, hostW, hostH)
+    LayoutHoverHost(hostW, hostH)
     SyncContentMode
     ApplySurfaceStyle
     If mbHovering Then
@@ -610,6 +614,18 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
     UpdateSurfacePerspective
     UpdateSurfaceTransform(False)
     inResize = False
+End Sub
+
+Public Sub getPreferredHeight As Int
+    If mBase.IsInitialized And mBase.Height > 0 Then Return mBase.Height
+    Return 180dip
+End Sub
+
+Public Sub Reflow(iAvailableWidth As Int) As Int
+    Dim h As Int = mBase.Height
+    If h <= 0 Then h = 180dip
+    Base_Resize(iAvailableWidth, h)
+    Return mBase.Height
 End Sub
 
 Private Sub LayoutHoverHost(dWidth As Double, dHeight As Double)
@@ -629,7 +645,6 @@ Private Sub LayoutHoverHost(dWidth As Double, dHeight As Double)
     pnlSurface.SetLayoutAnimated(0, outerRect.Left, outerRect.Top, outerRect.Width, outerRect.Height)
     pnlImageHost.SetLayoutAnimated(0, contentLocal.Left, contentLocal.Top, contentLocal.Width, contentLocal.Height)
     pnlContentHost.SetLayoutAnimated(0, contentLocal.Left, contentLocal.Top, contentLocal.Width, contentLocal.Height)
-    If B4XDaisyApp.DebugLogs Then Log("[HOVER3DDBG] LayoutHoverHost W=" & dWidth & " H=" & dHeight & " contentHost=" & contentLocal.Width & "x" & contentLocal.Height)
     LayoutCustomContentShell
 
     LayoutZones(outerRect)
@@ -646,7 +661,6 @@ Private Sub ApplyConfiguredHostSize
     If targetW <> mBase.Width Or targetH <> mBase.Height Then
         mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, targetW, targetH)
     End If
-    If B4XDaisyApp.DebugLogs Then Log("[HOVER3DDBG] ApplyConfiguredHostSize target=" & targetW & "x" & targetH & " mBase=" & mBase.Width & "x" & mBase.Height)
 End Sub
 
 Private Sub ResolveAvailableWidth As Int
@@ -716,7 +730,6 @@ Private Sub MeasureContentHeight(iAvailableWidth As Int, iFallbackHeight As Int)
     Dim marginBottom As Int = outerBox.GetDefault("margin_bottom", 0)
 
     Dim ret As Int = Max(1dip, contentBottom + padTop + padBottom + marginTop + marginBottom)
-    If B4XDaisyApp.DebugLogs Then Log("[HOVER3DDBG] MeasureContentHeight CUSTOM contentBottom=" & contentBottom & " padTop=" & padTop & " padBottom=" & padBottom & " ret=" & ret & " availW=" & iAvailableWidth & " fallback=" & iFallbackHeight)
     Return ret
 End Sub
 
@@ -749,7 +762,6 @@ Private Sub MeasureContentBottomRecursive(vContainer As B4XView, iOffsetTop As I
         Dim childOffsetTop As Int = iOffsetTop + child.Top
 
         Dim measured As Boolean = ShouldMeasureForAutoHeight(child)
-        If B4XDaisyApp.DebugLogs Then Log("[HOVER3DDBG] child idx=" & i & " top=" & child.Top & " h=" & child.Height & " w=" & child.Width & " measured=" & measured & " tag=" & child.Tag)
 
         If measured Then
             maxBottom = Max(maxBottom, childOffsetTop + child.Height)
@@ -759,7 +771,6 @@ Private Sub MeasureContentBottomRecursive(vContainer As B4XView, iOffsetTop As I
             maxBottom = Max(maxBottom, MeasureContentBottomRecursive(child, childOffsetTop))
         End If
     Next
-    If B4XDaisyApp.DebugLogs Then Log("[HOVER3DDBG] MeasureContentBottomRecursive offset=" & iOffsetTop & " count=" & vContainer.NumberOfViews & " maxBottom=" & maxBottom)
     Return maxBottom
 End Sub
 
@@ -929,7 +940,6 @@ Private Sub LayoutCustomContentShell
     pnlContentShadow.SetLayoutAnimated(0, 0, 0, hostRect.Width, hostRect.Height)
     pnlContentShell.SetLayoutAnimated(0, 0, 0, hostRect.Width, hostRect.Height)
     pnlCustomContent.SetLayoutAnimated(0, contentLocal.Left, contentLocal.Top, contentLocal.Width, contentLocal.Height)
-    If B4XDaisyApp.DebugLogs Then Log("[HOVER3DDBG] LayoutCustomContentShell host=" & hostRect.Width & "x" & hostRect.Height & " custom=" & contentLocal.Width & "x" & contentLocal.Height & " L=" & contentLocal.Left & " T=" & contentLocal.Top)
 End Sub
 
 Private Sub ApplyContentStyle
@@ -1174,6 +1184,16 @@ Public Sub SendToBack
 End Sub
 
 #End Region
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
 
 Public Sub View As B4XView
 	Dim empty As B4XView

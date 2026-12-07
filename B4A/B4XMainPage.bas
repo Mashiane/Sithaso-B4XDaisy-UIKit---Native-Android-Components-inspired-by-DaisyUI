@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group
 ModulesStructureVersion=1
 Type=Class
@@ -117,7 +117,10 @@ Sub Class_Globals
 	Public DrawerPage As B4XPageDrawer
 	Public DrawerTreePage As B4XPageDrawerTree
 	Public DrawerRailPage As B4XPageDrawerRail
+	Public DrawerDockPage As B4XPageDrawerDock
 	Public NativeDialogsPage As B4XPageNativeDialogs
+	Public DeclarativeDemoPage As B4XPageDeclarativeDemo
+	Public FlexLayoutDemoPage As B4XPageFlexLayoutDemo
 End Sub
 
 Public Sub Initialize
@@ -145,8 +148,8 @@ Private Sub B4XPage_Created (Root1 As B4XView)
 	'load the other pages
 	Wait For (ShowSplashScreen) Complete (Unused As Boolean)
 
-	'Show pdfview as the app start page.
-	ShowPageWithLoader("dashboard")
+	'Show declarativedemo as the app start page.
+	ShowPageWithLoader("declarativedemo")
 	'just check if animations are enabled
 	Dim bHasAnimation As Boolean = B4XDaisyVariants.AreSystemAnimationsEnabled
 	If B4XDaisyApp.DebugLogs Then Log($"Animation Enabled: ${bHasAnimation}"$)
@@ -211,6 +214,7 @@ Sub ShowSplashScreen As ResumableSub
 	FabNavbarPage.Initialize
 	FabFlowerPage.Initialize
 	BoomMenuPage.Initialize
+	Sleep(0)
 	MenuPage.Initialize
 	MenuRuntimePage.Initialize
 	MenuRuntime2Page.Initialize
@@ -243,6 +247,8 @@ Sub ShowSplashScreen As ResumableSub
 	DrawerPage.Initialize
 	DrawerTreePage.Initialize
 	DrawerRailPage.Initialize
+	DrawerDockPage.Initialize
+	Sleep(0)
 
 	NativeDialogsPage.Initialize
 	DashboardPage.Initialize
@@ -272,6 +278,9 @@ Sub ShowSplashScreen As ResumableSub
 	TagSpherePage.Initialize
 	PDFViewPage.Initialize
 	DualRangePage.Initialize
+	DeclarativeDemoPage.Initialize
+	FlexLayoutDemoPage.Initialize
+	Sleep(0)
 	
 	
 	B4XPages.AddPage("stat", StatPage)
@@ -284,6 +293,7 @@ Sub ShowSplashScreen As ResumableSub
 	B4XPages.AddPage("Drawer", DrawerPage)
 	B4XPages.AddPage("drawertree", DrawerTreePage)
 	B4XPages.AddPage("drawerrail", DrawerRailPage)
+	B4XPages.AddPage("drawerdock", DrawerDockPage)
 	B4XPages.AddPage("filter", FilterPage)
 	B4XPages.AddPage("file-input", FileInputPage)
 	B4XPages.AddPage("media-picker", MediaPickerPage)
@@ -369,6 +379,8 @@ Sub ShowSplashScreen As ResumableSub
 	B4XPages.AddPage("tagsphere", TagSpherePage)
 
 	B4XPages.AddPage("nativedialogs", NativeDialogsPage)
+	B4XPages.AddPage("declarativedemo", DeclarativeDemoPage)
+	B4XPages.AddPage("flexlayoutdemo", FlexLayoutDemoPage)
 	Return True
 End Sub
 

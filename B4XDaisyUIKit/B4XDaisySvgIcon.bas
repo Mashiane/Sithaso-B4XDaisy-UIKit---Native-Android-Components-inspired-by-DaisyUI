@@ -220,6 +220,9 @@ Public Sub Base_Resize (dWidth As Double, dHeight As Double)
 	inResize = True
 	Dim hostW As Int = Max(1dip, dWidth)
 	Dim hostH As Int = Max(1dip, dHeight)
+	If mBase.Width <> hostW Or mBase.Height <> hostH Then
+		mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, hostW, hostH)
+	End If
 	Dim box As Map = BuildBoxModel
 	Dim hostRect As B4XRect
 	hostRect.Initialize(0, 0, hostW, hostH)
@@ -249,8 +252,12 @@ End Sub
 Public Sub AddToParent(vParent As B4XView, iLeft As Int, iTop As Int, iWidth As Int, iHeight As Int) As B4XView
 	Dim empty As B4XView
 	If vParent.IsInitialized = False Then Return empty
-	Dim w As Int = Max(1dip, iWidth)
-	Dim h As Int = Max(1dip, iHeight)
+	Dim w As Int = iWidth
+	If w <= 0 Then w = mWidth
+	If w <= 0 Then w = 24dip
+	Dim h As Int = iHeight
+	If h <= 0 Then h = mHeight
+	If h <= 0 Then h = w
 	Dim p As Panel
 	p.Initialize("mBase")
 	Dim b As B4XView = p
@@ -262,6 +269,41 @@ Public Sub AddToParent(vParent As B4XView, iLeft As Int, iTop As Int, iWidth As 
 	vParent.AddView(mBase, iLeft, iTop, w, h)
 	Base_Resize(w, h)
 	Return mBase
+End Sub
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Dim w As Int = iWidth
+    If w <= 0 Or w >= 100%x Then w = mWidth
+    If w <= 0 Then w = 24dip
+    Dim h As Int = mHeight
+    If h <= 0 Then h = w
+    Return AddToParent(vHost, 0, 0, w, h)
+End Sub
+
+Public Sub Reflow(iWidth As Int) As Int
+    Dim w As Int = iWidth
+    If w <= 0 Or w >= 100%x Then w = getPreferredWidth
+    Dim h As Int = getPreferredHeight
+    Base_Resize(w, h)
+    Return h
+End Sub
+
+Public Sub getPreferredWidth As Int
+    If mWidth > 0 And mWidth < 100%x Then Return mWidth
+    If mBase.IsInitialized And mBase.Width > 0 And mBase.Width < 100%x Then Return mBase.Width
+    Return 24dip
+End Sub
+
+Public Sub getPreferredHeight As Int
+    If mHeight > 0 Then Return mHeight
+    If mBase.IsInitialized And mBase.Height > 0 Then Return mBase.Height
+    Return 24dip
 End Sub
 
 Public Sub View As B4XView

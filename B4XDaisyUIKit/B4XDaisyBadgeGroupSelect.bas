@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -167,6 +167,16 @@ Public Sub AddToParentAt(vParent As B4XView, iLeft As Int, iTop As Int, iWidth A
 End Sub
 
 ' ELI5: This gives you the main view so you can use it elsewhere.
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
+
 Public Sub View As B4XView
 	Dim empty As B4XView
 	If mBase.IsInitialized = False Then Return empty
@@ -182,8 +192,21 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 	If mBase.IsInitialized = False Then Return
 	If inResize Then Return
 	inResize = True
+	' Honor the handed width (e.g. declarative Reflow): the layout below
+	' derives everything from mBase.Width, which otherwise keeps its
+	' staging size and the fieldset overflows its parent.
+	Dim wNew As Int = Max(1dip, dWidth)
+	If mBase.Width <> wNew Then
+		mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, wNew, Max(1dip, mBase.Height))
+	End If
 	Refresh
 	inResize = False
+End Sub
+
+Public Sub Reflow(iWidth As Int) As Int
+	Base_Resize(iWidth, 0)
+	If mBase.IsInitialized Then Return mBase.Height
+	Return 0
 End Sub
 
 ' ELI5: This redraws styles and layout so everything stays in sync.
@@ -393,6 +416,24 @@ Private Sub RebuildLayout
 	If mbAutoHeight Then
 		If Abs(mBase.Height - targetH) > 1dip Then
 			mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, w, targetH)
+			#If B4A
+			Try
+				Dim joBase As JavaObject = mBase
+				Dim joParent As JavaObject = joBase.RunMethod("getParent", Null)
+				If joParent.IsInitialized Then
+					Dim joParentLp As JavaObject = joParent.RunMethod("getLayoutParams", Null)
+					If joParentLp.IsInitialized Then
+						Dim curParentH As Int = joParentLp.GetField("height")
+						If curParentH > 0 And Abs(curParentH - targetH) > 1dip Then
+							joParentLp.SetField("height", targetH)
+							joParent.RunMethod("requestLayout", Null)
+						End If
+					End If
+				End If
+			Catch
+				If B4XDaisyApp.DebugLogs Then Log("B4XDaisyBadgeGroupSelect.RebuildLayout: " & LastException.Message)
+			End Try
+			#End If
 		End If
 	End If
 End Sub

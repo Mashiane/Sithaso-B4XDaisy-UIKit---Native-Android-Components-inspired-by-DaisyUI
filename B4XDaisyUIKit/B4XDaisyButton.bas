@@ -71,6 +71,10 @@ Sub Class_Globals
 
     Private mWide As Boolean = False
     Private mBlock As Boolean = False
+    ' FlexFill: when True, the button fills exactly the size handed to
+    ' Base_Resize (flex/column shares). Used by declarative Row/Column
+    ' layouts. Default False preserves content-driven programmatic sizing.
+    Private mFlexFill As Boolean = False
     Private mSquare As Boolean = False
     Private mCircle As Boolean = False
     Private mActive As Boolean = False
@@ -172,9 +176,6 @@ Public Sub DesignerCreateView(oBase As Object, lblLbl As Label, mProps As Map)
     ApplyContentGravity
 
     ParseClassTokens(mClassTokens)
-    #If B4A
-    If B4XDaisyApp.DebugLogs Then Log($"B4XDaisyButton.DesignerCreateView: owned=${mOwnedByLayout}, size=${mBase.Width}x${mBase.Height}, text=${mText}, variant=${mVariant}, style=${mStyle}"$)
-    #End If
     Refresh
 End Sub
 
@@ -194,6 +195,7 @@ Private Sub ApplyDesignerProps(mProps As Map)
     mIconColor = B4XDaisyVariants.GetPropColor(mProps,"IconColor", mIconColor)
     mWide = B4XDaisyVariants.GetPropBool(mProps,"Wide", mWide)
     mBlock = B4XDaisyVariants.GetPropBool(mProps,"Block", mBlock)
+    mFlexFill = B4XDaisyVariants.GetPropBool(mProps,"FlexFill", mFlexFill)
     mSquare = B4XDaisyVariants.GetPropBool(mProps,"Square", mSquare)
     mCircle = B4XDaisyVariants.GetPropBool(mProps,"Circle", mCircle)
     mActive = B4XDaisyVariants.GetPropBool(mProps,"Active", mActive)
@@ -276,6 +278,7 @@ Private Sub BuildRuntimeProps As Map
     "IconColor": mIconColor, _
     "Wide": mWide, _
     "Block": mBlock, _
+    "FlexFill": mFlexFill, _
     "Square": mSquare, _
     "Circle": mCircle, _
     "Active": mActive, _
@@ -297,7 +300,6 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
     #If B4A
     If inResize Then Return
     inResize = True
-    If B4XDaisyApp.DebugLogs Then Log($"B4XDaisyButton.Base_Resize: in=${dWidth}x${dHeight}, owned=${mOwnedByLayout}, mBase=${mBase.Width}x${mBase.Height}"$)
     #End If
 
     Dim hasText As Boolean = (mText.Trim.Length > 0)
@@ -323,7 +325,11 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
         End If
     Else If mOwnedByLayout = False Then
         ' Programmatic text button: auto-expand mBase when content needs more space.
-        If IsAutoLayoutSpec(mWidth) Then
+        If mFlexFill Then
+            ' Declarative flex child: fill exactly the handed size.
+            targetW = Max(1dip, dWidth)
+            targetH = Max(1dip, dHeight)
+        Else If IsAutoLayoutSpec(mWidth) Then
             targetW = Max(targetW, reqW)
         Else If mBlock And mBase.Parent.IsInitialized Then
             Dim mg As Map = ResolveMargin
@@ -336,7 +342,7 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
         Else If mWide Then
             targetW = ResolveWideWidthDip(reqW, mBase.Left, mBase.Parent, ResolveMargin, controlSize)
         End If
-        If targetW <> dWidth Or targetH <> dHeight Then
+        If mFlexFill Or targetW <> dWidth Or targetH <> dHeight Then
             Try
                 mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, targetW, targetH)
                 mBase.Width = targetW
@@ -375,6 +381,8 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 
     Dim indicatorW As Int = Max(12dip, ResolveIndicatorSizeDip)
     Dim gap As Int = 6dip
+    ' Perf: one bold font per layout (was created twice via CreateDefaultBoldFont).
+    Dim boldContentFont As B4XFont = xui.CreateDefaultBoldFont(lblContent.TextSize)
 
     lblContent.Visible = hasText
 
@@ -387,7 +395,7 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
             loadingView.SetLayoutAnimated(0, l + (contentW - spinW) / 2, t + (contentH - spinW) / 2, spinW, spinW)
             lblContent.SetLayoutAnimated(0, l, t, contentW, contentH)
         Else
-            Dim tw As Int = MeasureTextWidthDip(mText, xui.CreateDefaultBoldFont(lblContent.TextSize))
+            Dim tw As Int = MeasureTextWidthDip(mText, boldContentFont)
             Dim totalW As Int = indicatorW + gap + tw
             Dim startX As Int
             Dim alignLoad As String = mTextAlignment.ToUpperCase
@@ -412,7 +420,7 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
             iconView.SetLayoutAnimated(0, l + (contentW - iconSz) / 2, t + (contentH - iconSz) / 2, iconSz, iconSz)
             lblContent.SetLayoutAnimated(0, l, t, contentW, contentH)
         Else
-            Dim tw2 As Int = MeasureTextWidthDip(mText, xui.CreateDefaultBoldFont(lblContent.TextSize))
+            Dim tw2 As Int = MeasureTextWidthDip(mText, boldContentFont)
             Dim totalW2 As Int = indicatorW + gap + tw2
             Dim startX2 As Int
             Dim alignIcon As String = mTextAlignment.ToUpperCase
@@ -587,9 +595,6 @@ Public Sub Refresh
         B4XDaisyVariants.ApplyElevation(mBase, mShadow)
     End If
     mBase.Visible = mVisible
-    #If B4A
-    If B4XDaisyApp.DebugLogs Then Log($"B4XDaisyButton.Refresh: bg=${bg}, fg=${fg}, br=${br}, borderW=${borderW}, radius=${radius}, style=${mStyle}, variant=${mVariant}, baseW=${mBase.Width}, baseH=${mBase.Height}, visible=${mBase.Visible}"$)
-    #End If
     If inResize = False Then
         Base_Resize(mBase.Width, mBase.Height)
     End If
@@ -1185,6 +1190,16 @@ Private Sub ResolveVariantBackColor(iDefaultColor As Int) As Int
                 Return mBlock
             End Sub
 
+            Public Sub setFlexFill(bValue As Boolean)
+                mFlexFill = bValue
+                If mBase.IsInitialized = False Then Return
+                Base_Resize(mBase.Width, mBase.Height)
+            End Sub
+
+            Public Sub getFlexFill As Boolean
+                Return mFlexFill
+            End Sub
+
             Public Sub setSquare(bValue As Boolean)
                 mSquare = bValue
                 If bValue Then mCircle = False
@@ -1329,6 +1344,16 @@ Private Sub ResolveVariantBackColor(iDefaultColor As Int) As Int
 
             Public Sub getTag As Object
                 Return mTag
+            End Sub
+
+            ''' <summary>
+            ''' Declarative mount entry (2-arg CallSub-compatible convention).
+            ''' Mounts into the given host with automatic height; invoked internally by
+            ''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+            ''' Returns the root view.
+            ''' </summary>
+            Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+                Return AddToParent(vHost, 0, 0, iWidth, 0)
             End Sub
 
             Public Sub View As B4XView

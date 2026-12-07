@@ -22,6 +22,7 @@ Library26=xui
 Library27=xui views
 Library28=b4xbitmapeffects
 Library29=b4xdaisyuikit
+Library30=sithasompacharts
 Library3=b4xpages
 Library4=bitmapcreator
 Library5=contentresolver
@@ -34,7 +35,7 @@ Module1=B4XMainPage
 Module2=B4XPageSleepDashboard
 Module3=B4XPageSmartAlarm
 NumberOfFiles=0
-NumberOfLibraries=29
+NumberOfLibraries=30
 NumberOfModules=3
 Version=14
 @EndOfDesignText@
@@ -67,6 +68,8 @@ Version=14
 #AdditionalJar: com.google.android.gms:play-services-location
 #AdditionalJar: android-pdf-viewer.aar
 #AdditionalJar: Pdfium.aar
+#AdditionalJar: mpChartLib
+#AdditionalJar: kotlin-stdlib-2.0.21
 
 Sub Process_Globals
 	Public ActionBarHomeClicked As Boolean

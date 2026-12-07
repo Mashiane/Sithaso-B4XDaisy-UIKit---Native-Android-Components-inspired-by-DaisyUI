@@ -751,6 +751,13 @@ End Sub
 Public Sub setVisible(bValue As Boolean)
 	    mVisible = bValue
 	    If mBase.IsInitialized Then mBase.Visible = bValue
+    ' Perf: park the 80ms scroll poll while hidden. Same visible behavior;
+    ' the poll is re-armed on show (mirrors Resume).
+    If bValue = False Then
+        If mScrollPollTimer.IsInitialized Then mScrollPollTimer.Enabled = False
+    Else
+        If mScrollPollTimer.IsInitialized And mScrollHost.IsInitialized Then mScrollPollTimer.Enabled = True
+    End If
 End Sub
 
 Public Sub getEnabled As Boolean
@@ -1098,6 +1105,11 @@ End Sub
 ' (compensates for scrollviews using empty event name to avoid setEventName crash).
 Private Sub mScrollPollTimer_Tick
     If mIsProgrammaticScroll Then Return
+    ' Perf: skip polling while hidden or zero-sized. Positions are re-read
+    ' on the next tick once visible, so no scroll/snap state is lost.
+    If mBase.IsInitialized Then
+        If mBase.Visible = False Or mBase.Width < 1 Or mBase.Height < 1 Then Return
+    End If
     Dim pos As Int = 0
     If msOrientation = "horizontal" Then
         If mHScrollView.IsInitialized = False Then Return
@@ -1262,6 +1274,16 @@ Public Sub SendToBack
 End Sub
 
 #End Region
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
 
 Public Sub View As B4XView
 	Dim empty As B4XView

@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -51,8 +51,10 @@ End Sub
 Public Sub AddToParent(vParent As B4XView, iLeft As Int, iTop As Int, iWidth As Int, iHeight As Int) As B4XView
 	Dim empty As B4XView
 	If vParent.IsInitialized = False Then Return empty
-	Dim w As Int = Max(1dip, iWidth)
-	Dim h As Int = Max(1dip, iHeight)
+	Dim w As Int = iWidth
+	If w <= 0 Then w = 36dip
+	Dim h As Int = iHeight
+	If h <= 0 Then h = w
 	Dim p As Panel
 	p.Initialize("")
 	Dim b As B4XView = p
@@ -99,7 +101,12 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 	If mBase.IsInitialized = False Then Return
 	If inResize Then Return
 	inResize = True
-	cvs.Resize(dWidth, dHeight)
+	Dim wNew As Int = Max(1dip, dWidth)
+	Dim hNew As Int = Max(1dip, dHeight)
+	If mBase.Width <> wNew Or mBase.Height <> hNew Then
+		mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, wNew, hNew)
+	End If
+	cvs.Resize(wNew, hNew)
 	' We redraw at 100% progress if resized after animation
 	If AnimTimer.Enabled = False Then DrawIcon(1.0)
 	inResize = False
@@ -562,6 +569,35 @@ Public Sub getVisible As Boolean
 End Sub
 
 #End Region
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Dim w As Int = iWidth
+    If w <= 0 Or w >= 100%x Then w = 36dip
+    Return AddToParent(vHost, 0, 0, w, w)
+End Sub
+
+Public Sub Reflow(iWidth As Int) As Int
+    Dim sz As Int = 36dip
+    If mBase.IsInitialized And mBase.Height > 0 Then sz = mBase.Height
+    Base_Resize(sz, sz)
+    Return sz
+End Sub
+
+Public Sub getPreferredWidth As Int
+    If mBase.IsInitialized And mBase.Width > 0 Then Return mBase.Width
+    Return 36dip
+End Sub
+
+Public Sub getPreferredHeight As Int
+    If mBase.IsInitialized And mBase.Height > 0 Then Return mBase.Height
+    Return 36dip
+End Sub
 
 Public Sub View As B4XView
 	Dim empty As B4XView

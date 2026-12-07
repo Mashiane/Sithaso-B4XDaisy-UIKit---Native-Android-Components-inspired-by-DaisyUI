@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -889,6 +889,16 @@ Private Sub BuildRuntimeProps(iWidth As Int, iHeight As Int) As Map
     Return props
 End Sub
 
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
+
 Public Sub View As B4XView
 	Dim empty As B4XView
 	If mBase.IsInitialized = False Then Return empty
@@ -1139,6 +1149,11 @@ Private Sub ApplyVisual
             If postTxt <> msText Then
                 edtInput.Text = msText
             End If
+            If mbEnabled And shouldFloat = False And mbPasswordInput = False Then
+                Dim joH As JavaObject = edtInput
+                joH.RunMethod("setHint", Array(msPlaceholder))
+                joH.RunMethod("setHintTextColor", Array(hintColor))
+            End If
         End If
     #End If
     ' Restore cursor position - setInputType() resets cursor to position 0 on Android
@@ -1298,9 +1313,10 @@ Private Sub TogglePasswordVisibility
     #End If
     If edtInput.IsInitialized Then
         Try
-		 edtInput.SetSelection(edtInput.Text.Length, 0)
-		  Catch
-		 End Try
+		    edtInput.SetSelection(edtInput.Text.Length, 0)
+		Catch
+		    If B4XDaisyApp.DebugLogs Then Log("B4XDaisyInput.Focus: " & LastException.Message)
+		End Try
     End If
 End Sub
 
@@ -1376,7 +1392,7 @@ Private Sub ApplyImeOptions
         End If
         jo.RunMethod("setImeOptions", Array(imeAction))
         Catch
-            Log("B4XDaisyInput.ApplyImeOptions: " & LastException.Message)
+            If B4XDaisyApp.DebugLogs Then Log("B4XDaisyInput.ApplyImeOptions: " & LastException.Message)
         End Try
     #End If
 End Sub
@@ -1489,9 +1505,10 @@ End Sub
                 mSettingText = False
                 If sValue.Length > 0 Then
                     Try
-					 edtInput.SetSelection(sValue.Length, sValue.Length)
-					  Catch
-					 End Try
+					    edtInput.SetSelection(sValue.Length, sValue.Length)
+					Catch
+					    If B4XDaisyApp.DebugLogs Then Log("B4XDaisyInput.setText: " & LastException.Message)
+					End Try
                 End If
             End If
         End If
@@ -2300,9 +2317,10 @@ End Sub
             mbProgrammaticFocus = False
             If edtInput.IsInitialized And msText.Length > 0 Then
                 Try
-					 edtInput.SetSelection(msText.Length, msText.Length)
+					edtInput.SetSelection(msText.Length, msText.Length)
 				Catch
-				 End Try
+				    If B4XDaisyApp.DebugLogs Then Log("B4XDaisyInput.FocusChanged: " & LastException.Message)
+				End Try
             End If
         End If
     End Sub

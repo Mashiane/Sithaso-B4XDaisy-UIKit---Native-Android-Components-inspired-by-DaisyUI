@@ -23,6 +23,7 @@ Version=13.4
 #DesignerProperty: Key: Shadow, DisplayName: Shadow, FieldType: String, DefaultValue: none, List: none|xs|sm|md|lg|xl|2xl, Description: Elevation shadow level
 #DesignerProperty: Key: ActionSpacing, DisplayName: Action Spacing, FieldType: Int, DefaultValue: 6, Description: Spacing in dip between action views
 #DesignerProperty: Key: AutoResize, DisplayName: Auto Resize, FieldType: Boolean, DefaultValue: True, Description: Automatically resize height to fit content.
+#DesignerProperty: Key: AutoHeight, DisplayName: Auto Height, FieldType: Boolean, DefaultValue: True, Description: Automatically resize height to fit multi-line content.
 #DesignerProperty: Key: BackgroundColor, DisplayName: Background Color, FieldType: Color, DefaultValue: 0x00FFFFFF, Description: Override background color.
 #DesignerProperty: Key: BorderColor, DisplayName: Border Color, FieldType: Color, DefaultValue: 0x00FFFFFF, Description: Override border color.
 #DesignerProperty: Key: TextColor, DisplayName: Text Color, FieldType: Color, DefaultValue: 0x00FFFFFF, Description: Override label text color.
@@ -92,7 +93,6 @@ Public Sub Initialize(oCallback As Object, sEventName As String)
 	' Store callback/event contract and load default palette/property state.
 	mCallBack = oCallback
 	mEventName = sEventName
-	mBase = xui.CreatePanel("")
 	InitializePalette
 End Sub
 
@@ -131,7 +131,7 @@ Public Sub DesignerCreateView(oBase As Object, lblLbl As Label, mProps As Map)
 	IconComp.SetClickable(False)
 
 	Dim pText As Panel
-	pText.Initialize("surface")
+	pText.Initialize("")
 	TextHost = pText
 	TextHost.Color = xui.Color_Transparent
 	Surface.AddView(TextHost, 0, 0, 10dip, 10dip)
@@ -139,15 +139,15 @@ Public Sub DesignerCreateView(oBase As Object, lblLbl As Label, mProps As Map)
 	Dim tmTitle As Map = B4XDaisyVariants.TailwindTextMetrics("text-sm", 14, 20)
 	Dim tmBody As Map = B4XDaisyVariants.TailwindTextMetrics("text-sm", 14, 20)
 	Dim tmDesc As Map = B4XDaisyVariants.TailwindTextMetrics("text-xs", 12, 16)
-	lblTitle = CreateLabel("surface", tmTitle.GetDefault("font_size", 14), True)
-	lblText = CreateLabel("surface", tmBody.GetDefault("font_size", 14), False)
-	lblDescription = CreateLabel("surface", tmDesc.GetDefault("font_size", 12), False)
+	lblTitle = CreateLabel("", tmTitle.GetDefault("font_size", 14), True)
+	lblText = CreateLabel("", tmBody.GetDefault("font_size", 14), False)
+	lblDescription = CreateLabel("", tmDesc.GetDefault("font_size", 12), False)
 	TextHost.AddView(lblTitle, 0, 0, 1dip, 1dip)
 	TextHost.AddView(lblText, 0, 0, 1dip, 1dip)
 	TextHost.AddView(lblDescription, 0, 0, 1dip, 1dip)
 
 	Dim pActions As Panel
-	pActions.Initialize("surface")
+	pActions.Initialize("")
 	ActionsHost = pActions
 	ActionsHost.Color = xui.Color_Transparent
 	Surface.AddView(ActionsHost, 0, 0, 1dip, 1dip)
@@ -161,6 +161,9 @@ Private Sub CreateLabel(sEventName As String, fSize As Float, bBold As Boolean) 
 	Dim l As Label
 	l.Initialize(sEventName)
 	l.SingleLine = False
+	#If B4A
+	l.Padding = Array As Int(0, 0, 0, 0)
+	#End If
 	Dim v As B4XView = l
 	v.Color = xui.Color_Transparent
 	If bBold Then
@@ -175,6 +178,9 @@ Private Sub ApplyDesignerProps(mProps As Map)
 	mWidthExplicit = mProps.ContainsKey("Width")
 	mHeightExplicit = mProps.ContainsKey("Height")
 	mbAutoResize = B4XDaisyVariants.GetPropBool(mProps, "AutoResize", mbAutoResize)
+	If mProps.ContainsKey("AutoHeight") Then
+		mbAutoResize = B4XDaisyVariants.GetPropBool(mProps, "AutoHeight", mbAutoResize)
+	End If
 	If mbAutoResize Then mHeightExplicit = False
 	' use TailwindSizeToDip so "full" is interpreted relative to parent dimensions
 	mWidth = Max(1dip, B4XDaisyVariants.TailwindSizeToDip( _
@@ -224,6 +230,15 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 	inResize = True
 	Dim w As Int = Max(1dip, dWidth)
 	Dim h As Int = Max(1dip, dHeight)
+	' Resolve auto-height before sizing Surface and laying out labels so
+	' multi-line content never clips against a stale Surface height.
+	If mbAutoResize And mHeightExplicit = False Then
+		Dim desiredH As Int = CalculatePreferredHeight(w)
+		If desiredH <> h Or mBase.Height <> desiredH Then
+			h = desiredH
+			mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, w, h)
+		End If
+	End If
 	Dim box As Map = BuildBoxModel
 	Dim host As B4XRect
 	host.Initialize(0, 0, w, h)
@@ -232,7 +247,6 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 	ApplyVisualStyle(box)
 	Dim contentLocalRect As B4XRect = ResolveContentLocalRect(outerRect, box)
 	LayoutContent(contentLocalRect)
-	DoAutoResize
 	inResize = False
 End Sub
 
@@ -263,10 +277,10 @@ Public Sub AddToParent(vParent As B4XView, iLeft As Int, iTop As Int, iWidth As 
 	Dim props As Map = BuildRuntimeProps(w, h)
 	Dim dummy As Label
 	DesignerCreateView(b, dummy, props)
-	vParent.AddView(mBase, iLeft, iTop, w, h)
+	vParent.AddView(mBase, iLeft, iTop, Max(1dip, mBase.Width), Max(1dip, mBase.Height))
 	
 	' If requested width/height was 0 or negative, we automatically size to fit or use defaults
-	If iHeight <= 0 Then
+	If iHeight <= 0 Or mbAutoResize Then
 		SizeToFit(w)
 	End If
 	
@@ -295,7 +309,29 @@ Private Sub BuildRuntimeProps(iWidth As Int, iHeight As Int) As Map
 	props.Put("TextColor", mTextColor)
 	props.Put("BorderColor", mBorderColor)
 	props.Put("AutoResize", mbAutoResize)
+	props.Put("AutoHeight", mbAutoResize)
 	Return props
+End Sub
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
+
+Public Sub getPreferredHeight As Int
+	If mBase.IsInitialized And mBase.Width > 0 Then Return CalculatePreferredHeight(mBase.Width)
+	Return mHeight
+End Sub
+
+Public Sub Reflow(iAvailableWidth As Int) As Int
+	If mBase.IsInitialized = False Then Return mHeight
+	SizeToFit(iAvailableWidth)
+	Return mBase.Height
 End Sub
 
 Public Sub View As B4XView
@@ -484,7 +520,7 @@ Private Sub MeasureLabelHeight(vView As B4XView, sText As String, iWidth As Int)
 	Dim l As Label = vView
 	l.Width = Max(1dip, iWidth)
 	Dim h As Int = tu.MeasureMultilineTextHeight(l, sText)
-	Return Max(1dip, h)
+	Return Max(1dip, h + 3dip)
 End Sub
 
 Private Sub MeasureActions As Map
@@ -531,8 +567,10 @@ Private Sub ApplyVisualStyle(mBox As Map)
 	lblText.TextColor = fg
 	lblDescription.TextColor = muted
 
-	' border and width were accidentally swapped, fixed to match ApplyDashedBorder signature
-	B4XDaisyVariants.ApplyDashedBorder(Surface, bg, bw, border, radius, mStyle)
+	' Apply surface fill/border/radius directly on mBase so elevation shadows
+	' project onto the host parent alongside B4XDaisyCard/B4XDaisyStat.
+	If Surface.IsInitialized Then Surface.Color = xui.Color_Transparent
+	B4XDaisyVariants.ApplyDashedBorder(mBase, bg, bw, border, radius, mStyle)
 
 	ApplyShadow
 End Sub
@@ -650,8 +688,11 @@ End Sub
 
 Private Sub ApplyShadow
 	Dim level As String = mShadow
-	If mStyle <> "solid" Then level = "none"
-	B4XDaisyVariants.ApplyElevation(Surface, level)
+	If mStyle = "outline" Or mStyle = "dash" Then level = "none"
+	If level <> "none" And level <> "" Then
+		B4XDaisyVariants.DisableClippingChain(mBase, 4)
+	End If
+	B4XDaisyVariants.ApplyElevation(mBase, level)
 End Sub
 
 
@@ -672,12 +713,12 @@ Public Sub SizeToFit(iAvailableWidth As Int)
 	If mBase.IsInitialized = False Then Return
 	' Safety check for width
 	Dim aw As Int = Max(4dip, iAvailableWidth)
-	Dim h As Int = GetPreferredHeight(aw)
-	mBase.Height = h
+	Dim h As Int = CalculatePreferredHeight(aw)
+	mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, mBase.Width, h)
 	Base_Resize(mBase.Width, h)
 End Sub
 
-Private Sub GetPreferredHeight(iAvailableWidth As Int) As Int
+Private Sub CalculatePreferredHeight(iAvailableWidth As Int) As Int
 	If lblText.IsInitialized = False Then Return Max(40dip, mHeight)
 	Dim w As Int = Max(120dip, iAvailableWidth)
 	Dim box As Map = BuildBoxModel
@@ -709,17 +750,7 @@ Private Sub GetPreferredHeight(iAvailableWidth As Int) As Int
 		textW = Max(1dip, contentW - actionSlot - iconSlot)
 		textH = LayoutTextLabels(textW, False)
 		Dim blockH As Int = Max(textH, Max(iconSize, actionH))
-		Return Max(40dip, B4XDaisyBoxModel.ExpandContentHeight(blockH, box))
-	End If
-End Sub
-
-Private Sub DoAutoResize
-	If mbAutoResize = False Then Return
-	If mHeightExplicit Then Return
-	If mBase.IsInitialized = False Then Return
-	Dim h As Int = GetPreferredHeight(mBase.Width)
-	If h <> mBase.Height Then
-		mBase.Height = h
+	Return Max(40dip, B4XDaisyBoxModel.ExpandContentHeight(blockH, box))
 	End If
 End Sub
 
@@ -790,6 +821,16 @@ Public Sub setAutoResize(bValue As Boolean)
 End Sub
 
 Public Sub getAutoResize As Boolean
+	Return mbAutoResize
+End Sub
+
+''' Enables or disables automatic height sizing to fit multi-line alert content.
+Public Sub setAutoHeight(bValue As Boolean)
+	setAutoResize(bValue)
+End Sub
+
+''' Returns whether automatic content-height sizing is enabled.
+Public Sub getAutoHeight As Boolean
 	Return mbAutoResize
 End Sub
 

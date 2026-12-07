@@ -27,6 +27,7 @@ Version=13.4
 #DesignerProperty: Key: MultiSelect, DisplayName: MultiSelect (Checkboxes), FieldType: Boolean, DefaultValue: False, Description: Allow multiple selection like checkboxes.
 #DesignerProperty: Key: Orientation, DisplayName: Orientation, FieldType: String, DefaultValue: horizontal, List: horizontal|vertical, Description: Layout orientation.
 #DesignerProperty: Key: Duration, DisplayName: Duration, FieldType: Int, DefaultValue: 300, Description: Layout transition duration in milliseconds (0 to disable).
+#DesignerProperty: Key: LabelAbove, DisplayName: Label Above, FieldType: String, DefaultValue: , Description: Optional label text displayed above the filter.
 #DesignerProperty: Key: Width, DisplayName: Width, FieldType: String, DefaultValue: w-full, Description: Sizing width token.
 #DesignerProperty: Key: Height, DisplayName: Height, FieldType: String, DefaultValue: h-auto, Description: Sizing height token.
 #DesignerProperty: Key: Padding, DisplayName: Padding, FieldType: String, DefaultValue: , Description: Spacing padding token.
@@ -61,8 +62,11 @@ Sub Class_Globals
     Private msHeight As String = "h-auto"
     Private msPadding As String = ""
     Private msMargin As String = ""
+    Private msLabelAbove As String = ""
 
     ' Views & Child Components
+    Private pnlLabelAbove As B4XView
+    Private lblLabelAbove As B4XView
     Private pnlContainer As B4XView
     Private mOptionButtons As List
     Private mResetButton As B4XDaisyButton
@@ -110,6 +114,23 @@ Public Sub DesignerCreateView(oBase As Object, lblLbl As Label, mProps As Map)
     pnlContainer.Color = xui.Color_Transparent
     mBase.AddView(pnlContainer, 0, 0, mBase.Width, mBase.Height)
 
+    ' Label Above
+    Dim pLA As Panel
+    pLA.Initialize("")
+    pnlLabelAbove = pLA
+    pnlLabelAbove.Color = xui.Color_Transparent
+    mBase.AddView(pnlLabelAbove, 0, 0, 0, 0)
+
+    Dim lLA As Label
+    lLA.Initialize("")
+    lblLabelAbove = lLA
+    lblLabelAbove.Color = xui.Color_Transparent
+    lblLabelAbove.SetTextAlignment("LEFT", "LEFT")
+    #If B4A
+    lblLabelAbove.As(Label).SingleLine = False
+    #End If
+    pnlLabelAbove.AddView(lblLabelAbove, 0, 0, 0, 0)
+
     ApplyDesignerProps(mProps)
     RebuildOptions
     Refresh
@@ -136,6 +157,7 @@ Private Sub ApplyDesignerProps(mProps As Map)
     msHeight = B4XDaisyVariants.GetPropString(mProps, "Height", msHeight)
     msPadding = B4XDaisyVariants.GetPropString(mProps, "Padding", msPadding)
     msMargin = B4XDaisyVariants.GetPropString(mProps, "Margin", msMargin)
+    msLabelAbove = B4XDaisyVariants.GetPropString(mProps, "LabelAbove", msLabelAbove)
 End Sub
 
 Private Sub BuildRuntimeProps As Map
@@ -158,6 +180,7 @@ Private Sub BuildRuntimeProps As Map
     props.Put("Duration", miDuration)
     props.Put("Width", msWidth)
     props.Put("Height", msHeight)
+    props.Put("LabelAbove", msLabelAbove)
     props.Put("Padding", msPadding)
     props.Put("Margin", msMargin)
     Return props
@@ -431,6 +454,21 @@ End Sub
 ''' </summary>
 Public Sub getMultiSelect As Boolean
     Return mbMultiSelect
+End Sub
+
+''' <summary>
+''' Sets the label text displayed above the filter.
+''' </summary>
+Public Sub setLabelAbove(sValue As String)
+    msLabelAbove = IIf(sValue = Null, "", sValue.Trim)
+    Refresh
+End Sub
+
+''' <summary>
+''' Gets the label text displayed above the filter.
+''' </summary>
+Public Sub getLabelAbove As String
+    Return msLabelAbove
 End Sub
 
 ''' <summary>
@@ -815,17 +853,51 @@ Public Sub UpdateTheme
 End Sub
 
 ''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
+
+Public Sub View As B4XView
+	Dim empty As B4XView
+	If mBase.IsInitialized = False Then Return empty
+	Return mBase
+End Sub
+
+''' <summary>
 ''' Adds the component to a parent B4XView.
 ''' </summary>
 Public Sub AddToParent(vParent As B4XView, iLeft As Int, iTop As Int, iWidth As Int, iHeight As Int) As B4XView
-    If vParent.IsInitialized = False Then Return mBase
-    If mBase.IsInitialized = False Then
-        Dim p As Panel
-        p.Initialize("mBase")
-        DesignerCreateView(p, Null, BuildRuntimeProps)
-    End If
-    vParent.AddView(mBase, iLeft, iTop, iWidth, iHeight)
-    Return mBase
+	If vParent.IsInitialized = False Then Return mBase
+
+	Dim iTargetW As Int = iWidth
+	If iTargetW <= 0 Then iTargetW = Max(200dip, vParent.Width - iLeft * 2)
+	If iTargetW <= 0 Then iTargetW = 200dip
+	Dim iTargetH As Int = iHeight
+	If iTargetH <= 0 Then iTargetH = ResolveButtonHeightDip(msSize) + 8dip
+	If msLabelAbove.Length > 0 Then iTargetH = iTargetH + 24dip
+
+	If mBase.IsInitialized = False Then
+		Dim p As Panel
+		p.Initialize("mBase")
+		Dim b As B4XView = p
+		b.Color = xui.Color_Transparent
+		b.SetLayoutAnimated(0, 0, 0, iTargetW, iTargetH)
+		DesignerCreateView(b, Null, BuildRuntimeProps)
+	Else
+		mBase.SetLayoutAnimated(0, 0, 0, iTargetW, iTargetH)
+	End If
+
+	Base_Resize(iTargetW, iTargetH)
+	Dim iActualH As Int = mBase.Height
+	If iActualH <= 0 Then iActualH = iTargetH
+
+	vParent.AddView(mBase, iLeft, iTop, iTargetW, iActualH)
+	Return mBase
 End Sub
 
 ''' <summary>
@@ -851,7 +923,30 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 
     If inResize Then Return
     inResize = True
-    pnlContainer.SetLayoutAnimated(0, 0, 0, dWidth, dHeight)
+
+    Dim iW As Int = Max(1dip, dWidth)
+    Dim iLabelAboveH As Int = 0
+    Dim iMeasuredLabelH As Int = 0
+    If msLabelAbove.Length > 0 Then
+        Dim fAboveTextSize As Float = B4XDaisyVariants.ResolveTextSizeDip("text-sm")
+        iMeasuredLabelH = B4XDaisyVariants.MeasureTextHeightSafe(msLabelAbove, fAboveTextSize, Typeface.DEFAULT, iW - 4dip, 4dip)
+        iLabelAboveH = iMeasuredLabelH + 4dip
+    End If
+
+    If msLabelAbove.Length > 0 And pnlLabelAbove.IsInitialized Then
+        pnlLabelAbove.Visible = True
+        pnlLabelAbove.SetLayoutAnimated(0, 0, 0, iW, iLabelAboveH)
+        lblLabelAbove.SetLayoutAnimated(0, 2dip, 2dip, iW - 4dip, iMeasuredLabelH)
+        lblLabelAbove.Text = msLabelAbove
+        Dim iLabelColor As Int = B4XDaisyVariants.GetTokenColor("--color-base-content", xui.Color_RGB(31, 41, 55))
+        lblLabelAbove.TextColor = iLabelColor
+        lblLabelAbove.TextSize = B4XDaisyVariants.ResolveTextSizeDip("text-sm")
+    Else If pnlLabelAbove.IsInitialized Then
+        pnlLabelAbove.Visible = False
+        pnlLabelAbove.SetLayoutAnimated(0, 0, 0, 0, 0)
+    End If
+
+    pnlContainer.SetLayoutAnimated(0, 0, iLabelAboveH, iW, Max(1dip, dHeight - iLabelAboveH))
 
     Dim duration As Int = 0
     If mFirstLayout = False And mAnimateNextLayout Then
@@ -917,11 +1012,11 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
             hasVisible = True
             btn.Visible = True
             If msOrientation = "vertical" Then
-                btn.mBase.SetLayoutAnimated(duration, 0, y, dWidth, rowHeight)
-                btn.Base_Resize(dWidth, rowHeight)
+                btn.mBase.SetLayoutAnimated(duration, 0, y, iW, rowHeight)
+                btn.Base_Resize(iW, rowHeight)
                 y = y + rowHeight + gap
             Else
-                If x > 0 And x + targetW > dWidth Then
+                If x > 0 And x + targetW > iW Then
                     x = 0
                     y = y + rowHeight + gap
                 End If
@@ -948,10 +1043,12 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
         End If
     End If
     computedHeight = Max(1dip, computedHeight)
+    pnlContainer.SetLayoutAnimated(0, 0, iLabelAboveH, iW, computedHeight)
 
+    Dim iTotalHeight As Int = computedHeight + iLabelAboveH
     If msHeight = "h-auto" Or msHeight = "auto" Then
-        If Abs(mBase.Height - computedHeight) > 1dip Then
-            mBase.SetLayoutAnimated(duration, mBase.Left, mBase.Top, mBase.Width, computedHeight)
+        If Abs(mBase.Height - iTotalHeight) > 1dip Or Abs(mBase.Width - iW) > 1dip Then
+            mBase.SetLayoutAnimated(duration, mBase.Left, mBase.Top, iW, iTotalHeight)
         End If
     End If
     inResize = False
@@ -1073,7 +1170,10 @@ End Sub
 
 #Region B4XView Layout Wrapper Methods
 Public Sub SetLayoutAnimated(iDuration As Int, iLeft As Int, iTop As Int, iWidth As Int, iHeight As Int)
-	If mBase.IsInitialized Then mBase.SetLayoutAnimated(iDuration, iLeft, iTop, iWidth, iHeight)
+	If mBase.IsInitialized Then
+		mBase.SetLayoutAnimated(iDuration, iLeft, iTop, iWidth, iHeight)
+		Base_Resize(iWidth, iHeight)
+	End If
 End Sub
 
 Public Sub setLeft(iValue As Int)
@@ -1106,9 +1206,3 @@ Public Sub SendToBack
 End Sub
 
 #End Region
-
-Public Sub View As B4XView
-	Dim empty As B4XView
-	If mBase.IsInitialized = False Then Return empty
-	Return mBase
-End Sub

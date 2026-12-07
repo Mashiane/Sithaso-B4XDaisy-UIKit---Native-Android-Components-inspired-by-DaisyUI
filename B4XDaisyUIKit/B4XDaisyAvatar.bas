@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -98,6 +98,11 @@ Sub Class_Globals
 	Private IndicatorCvsReady As Boolean = False
 	Private inResize As Boolean = False
 	Private MaskBitmapCache As Map
+	' Perf: memoize the last blurred source bitmap. BlurImage is O(w*h) per
+	' pass and was re-run on every DrawAvatar; same path+dims+radius now
+	' reuses the cached result. Invalidated by the image setters below.
+	Private mBlurCacheKey As String = ""
+	Private mBlurCacheBmp As B4XBitmap
 End Sub
 
 Public Sub Initialize(oCallback As Object, sEventName As String)
@@ -121,8 +126,12 @@ End Sub
 Public Sub AddToParent(vParent As B4XView, iLeft As Int, iTop As Int, iWidth As Int, iHeight As Int) As B4XView
 	Dim empty As B4XView
 	If vParent.IsInitialized = False Then Return empty
-	Dim w As Int = Max(1dip, iWidth)
-	Dim h As Int = Max(1dip, iHeight)
+	Dim w As Int = iWidth
+	If w <= 0 Then w = mWidth
+	If w <= 0 Then w = 40dip
+	Dim h As Int = iHeight
+	If h <= 0 Then h = mHeight
+	If h <= 0 Then h = w
 	Dim p As Panel
 	p.Initialize("")
 	Dim b As B4XView = p
@@ -133,6 +142,41 @@ Public Sub AddToParent(vParent As B4XView, iLeft As Int, iTop As Int, iWidth As 
 	DesignerCreateView(b, dummy, props)
 	vParent.AddView(mBase, iLeft, iTop, w, h)
 	Return mBase
+End Sub
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Dim w As Int = iWidth
+    If w <= 0 Or w >= 100%x Then w = mWidth
+    If w <= 0 Then w = 40dip
+    Dim h As Int = mHeight
+    If h <= 0 Then h = w
+    Return AddToParent(vHost, 0, 0, w, h)
+End Sub
+
+Public Sub Reflow(iWidth As Int) As Int
+    Dim w As Int = iWidth
+    If w <= 0 Or w >= 100%x Then w = getPreferredWidth
+    Dim h As Int = getPreferredHeight
+    Base_Resize(w, h)
+    Return h
+End Sub
+
+Public Sub getPreferredWidth As Int
+    If mWidth > 0 And mWidth < 100%x Then Return mWidth
+    If mBase.IsInitialized And mBase.Width > 0 And mBase.Width < 100%x Then Return mBase.Width
+    Return 40dip
+End Sub
+
+Public Sub getPreferredHeight As Int
+    If mHeight > 0 Then Return mHeight
+    If mBase.IsInitialized And mBase.Height > 0 Then Return mBase.Height
+    Return 40dip
 End Sub
 
 Public Sub View As B4XView
@@ -209,6 +253,9 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 	inResize = True
 	Dim w As Int = Max(1dip, dWidth)
 	Dim h As Int = Max(1dip, dHeight)
+	If mBase.Width <> w Or mBase.Height <> h Then
+		mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, w, h)
+	End If
 
 	Dim box As Map = BuildBoxModel
 	Dim host As B4XRect
@@ -483,6 +530,7 @@ Public Sub setAvatar(sPath As String)
 	If AvatarPath.Length = 0 Then
 		AvatarBmp = empty
 		LastUpscaleWarningKey = ""
+		mBlurCacheKey = ""
 		If ivAvatar.IsInitialized Then DrawAvatar
 		Return
 	End If
@@ -497,6 +545,7 @@ Public Sub setAvatar(sPath As String)
 		AvatarBmp = empty
 	End Try
 	LastUpscaleWarningKey = ""
+	mBlurCacheKey = ""
 	If ivAvatar.IsInitialized Then DrawAvatar
 End Sub
 
@@ -533,6 +582,7 @@ Public Sub setAvatarBitmap(bmpBmp As B4XBitmap, oTag As Object)
 	AvatarTag = oTag
 	AvatarPath = ""
 	LastUpscaleWarningKey = ""
+	mBlurCacheKey = ""
 	If ivAvatar.IsInitialized Then DrawAvatar
 End Sub
 
@@ -746,6 +796,33 @@ End Sub
 
 Public Sub setGlobalMask(sMaskName As String)
 	setAvatarMask(sMaskName)
+End Sub
+
+Public Sub setSize(sValue As String)
+	Try
+		If sValue = Null Then Return
+		Dim sNorm As String = B4XDaisyVariants.NormalizeSize(sValue)
+		Select Case sNorm
+			Case "xs"
+				setAvatarSize("w-6")
+			Case "sm"
+				setAvatarSize("w-8")
+			Case "md"
+				setAvatarSize("w-10")
+			Case "lg"
+				setAvatarSize("w-12")
+			Case "xl"
+				setAvatarSize("w-16")
+			Case Else
+				setAvatarSize(sValue)
+		End Select
+	Catch
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyAvatar.setSize: " & LastException.Message)
+	End Try
+End Sub
+
+Public Sub getSize As String
+	Return mWidthToken
 End Sub
 
 Public Sub setAvatarSize(oSize As Object)
@@ -1201,7 +1278,7 @@ Private Sub DrawAvatar
 
 			Dim drawBmp As B4XBitmap = AvatarBmp
 			If miBlurRadius > 0 Then
-				drawBmp = BlurImage(AvatarBmp, miBlurRadius)
+				drawBmp = GetBlurredAvatarCached(AvatarBmp, miBlurRadius)
 			End If
 			mImage.setBitmap(drawBmp)
 		Else
@@ -1212,7 +1289,7 @@ Private Sub DrawAvatar
 	If canDrawBitmap And isSimpleShape = False Then
 		Dim drawBmp As B4XBitmap = AvatarBmp
 		If miBlurRadius > 0 Then
-			drawBmp = BlurImage(AvatarBmp, miBlurRadius)
+			drawBmp = GetBlurredAvatarCached(AvatarBmp, miBlurRadius)
 		End If
 		Dim bmpRect As B4XRect = ResolveBitmapDestRect(drawBmp, imageRect, msResizeMode)
 		
@@ -1508,6 +1585,18 @@ Public Sub SetBitmapAndFill (vImageView As B4XView, bmpBmp As B4XBitmap)
 	#else if B4i
 	iiv.ContentMode = iiv.MODE_FILL
 	#End If
+End Sub
+
+' Perf helper: returns the blurred bitmap, reusing the cached result when the
+' source path, dimensions and radius match the previous call. Same pixels out.
+Private Sub GetBlurredAvatarCached(bmpSrc As B4XBitmap, iRadius As Int) As B4XBitmap
+	If bmpSrc.IsInitialized = False Then Return bmpSrc
+	Dim sKey As String = AvatarPath & "|" & bmpSrc.Width & "x" & bmpSrc.Height & "|" & iRadius
+	If sKey = mBlurCacheKey And mBlurCacheBmp.IsInitialized Then Return mBlurCacheBmp
+	Dim bmpOut As B4XBitmap = BlurImage(bmpSrc, iRadius)
+	mBlurCacheKey = sKey
+	mBlurCacheBmp = bmpOut
+	Return bmpOut
 End Sub
 
 Private Sub BlurImage(bmpBmp As B4XBitmap, iRadius As Int) As B4XBitmap

@@ -48,16 +48,23 @@ Public Sub Initialize (oCallback As Object, sEventName As String, vRoot As B4XVi
 	Anim.Initialize
 	Timer1.Initialize("Timer1", 0)
 	RectCornerRadius = B4XDaisyVariants.GetRadiusFieldDip(6dip)
+	' Perf: the Casino_Hand asset font is loaded once process-wide (cached in
+	' B4XDaisyVariants) and shared by all EnjoyHint instances.
+	If B4XDaisyVariants.EnjoyHintFontCached Then
+		mFont = B4XDaisyVariants.GetEnjoyHintFont
+	Else
 		Try
 		#If B4A
 		mFont = xui.CreateFont(Typeface.LoadFromAssets("Casino_Hand.ttf"), 24)
 		#Else If B4i
 		mFont = xui.CreateFont(Font.CreateNew2("Casino Hand", 24), 24)
 		#End If
-	Catch
-		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyEnjoyHint.Initialize: " & LastException.Message)
-		mFont = xui.CreateDefaultBoldFont(24)
-	End Try
+		Catch
+			If B4XDaisyApp.DebugLogs Then Log("B4XDaisyEnjoyHint.Initialize: " & LastException.Message)
+			mFont = xui.CreateDefaultBoldFont(24)
+		End Try
+		B4XDaisyVariants.SetEnjoyHintFont(mFont)
+	End If
 		Try
 		CreateUI
 	Catch

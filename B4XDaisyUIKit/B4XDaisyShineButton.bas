@@ -201,7 +201,7 @@ Public Sub ApplyAllProperties
 
 	' Checked state
 	nativeBtn.Checked = mChecked
-	mBase.Visible = mVisible
+	If mBase.IsInitialized Then mBase.Visible = mVisible
 	#End If
 End Sub
 
@@ -397,7 +397,7 @@ End Sub
 
 Public Sub setSize(sValue As String)
 	mSize = B4XDaisyVariants.NormalizeSize(sValue)
-	Base_Resize(mBase.Width, mBase.Height)
+	If mBase.IsInitialized Then Base_Resize(mBase.Width, mBase.Height)
 End Sub
 
 Public Sub getSize As String
@@ -574,6 +574,30 @@ Private Sub nativeBtn_check_changed (bCheck As Boolean)
 	End If
 End Sub
 #End If
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
+
+Public Sub Reflow(iWidth As Int) As Int
+    Dim sz As Int = ResolveControlSizeDip
+    Base_Resize(sz, sz)
+    Return sz
+End Sub
+
+Public Sub getPreferredWidth As Int
+    Return ResolveControlSizeDip
+End Sub
+
+Public Sub getPreferredHeight As Int
+    Return ResolveControlSizeDip
+End Sub
 
 Public Sub View As B4XView
 	Dim empty As B4XView

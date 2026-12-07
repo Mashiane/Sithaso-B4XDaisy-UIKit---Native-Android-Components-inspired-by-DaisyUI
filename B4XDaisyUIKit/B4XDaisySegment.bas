@@ -30,11 +30,11 @@ Sub Class_Globals
 	Public mBase As B4XView
 	Private mTag As Object
 
-	' iOS Layout Constants
+	' Layout Constants
 	Private Const mMode As String = "ios"
-	Private Const IOS_INSET_TOP As Int = 2dip
-	Private Const IOS_INSET_HEIGHT_REDUCTION As Int = 4dip
-	Private Const IOS_INDICATOR_RADIUS As Int = 7dip
+	Private Const IOS_INSET_TOP As Int = 0dip
+	Private Const IOS_INSET_HEIGHT_REDUCTION As Int = 0dip
+	Private Const IOS_INDICATOR_RADIUS As Int = 8dip
 	Private Const IOS_CONTAINER_RADIUS As Int = 8dip
 
 	' Controller Properties (ion-segment)
@@ -451,7 +451,7 @@ Public Sub GetValue As String
 End Sub
 
 Private Sub AnimateIndicator(iLeft As Int, iWidth As Int)
-	Dim indRad As Int = Max(0, ResolveRadius - 1dip)
+	Dim indRad As Int = ResolveRadius
 	Dim palette As Map = B4XDaisyVariants.GetVariantPalette
 	Dim indColor As Int = ResolveIndicatorColor(palette)
 	pnlIndicator.SetColorAndBorder(indColor, 0, 0, indRad)
@@ -580,7 +580,9 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 		If IsStackedLayout Or dHeight <= 0 Then
 			actualHeight = ResolveButtonHeightDip(mButtonSize)
 		End If
+		If dWidth > 0 Then mBase.Width = dWidth
 		mBase.Height = actualHeight
+		mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, dWidth, actualHeight)
 		If mScrollable And svController.IsInitialized Then
 			svController.SetLayoutAnimated(0, 0, 0, dWidth, actualHeight)
 			svController.Panel.Height = actualHeight
@@ -590,6 +592,12 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 		Refresh
 	End If
 	inResize = False
+End Sub
+
+Public Sub Reflow(iAvailableWidth As Int) As Int
+	If mBase.IsInitialized = False Then Return ResolveButtonHeightDip(mButtonSize)
+	Base_Resize(iAvailableWidth, 0)
+	Return mBase.Height
 End Sub
 
 #Region Color Resolvers
@@ -870,6 +878,16 @@ End Sub
 
 Public Sub getButtonLayout As String
 	Return mButtonLayout
+End Sub
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
 End Sub
 
 Public Sub View As B4XView

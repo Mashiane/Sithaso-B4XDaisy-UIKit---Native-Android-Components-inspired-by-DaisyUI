@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -114,45 +114,65 @@ Public Sub Refresh
         item.setIcon(msIcon)
         item.setShadow(msShadow)
         item.setRounded(msRounded)
+        If item.mBase.IsInitialized = False Then
+            item.AddToParent(mBase, 0, 0, 1dip, 1dip)
+        Else
+            Dim parent As B4XView = item.mBase.Parent
+            If parent.IsInitialized = False Or parent <> mBase Then
+                If parent.IsInitialized Then item.mBase.RemoveViewFromParent
+                mBase.AddView(item.mBase, 0, 0, Max(1dip, item.mBase.Width), Max(1dip, item.mBase.Height))
+            End If
+        End If
     Next
     
-    Base_Resize(mBase.Width, mBase.Height)
+    Dim availW As Double = mBase.Width
+    If mBase.Parent.IsInitialized And mBase.Parent.Width > 0 Then
+        availW = mBase.Parent.Width
+    End If
+    Base_Resize(availW, mBase.Height)
     mIsRefreshing = False
 End Sub
 
 ''' <summary>
 ''' Adds a collapse item to the accordion.
 ''' </summary>
-Public Sub AddItem(Item As B4XDaisyCollapse)
-    If mItems.IndexOf(Item) = -1 Then
-        mItems.Add(Item)
+Public Sub AddItem(itemCollapse As B4XDaisyCollapse)
+    If mItems.IndexOf(itemCollapse) = -1 Then
+        mItems.Add(itemCollapse)
         Dim gn As String = msGroupName
-        If gn.Length = 0 Then gn = "group_" & mBase.Tag
-        Item.setGroupName(gn)
-        Item.setIconPosition(msIconPosition)
-        Item.setIcon(msIcon)
-        Item.setShadow(msShadow)
-        Item.setRounded(msRounded)
-        ' ensure the collapse view is a child of our base panel
-        ' Note: the item's internal mBase may not yet be initialized (it happens only when the
-        ' component is first added to a parent).  The previous implementation accessed
-        ' Item.mBase.Parent.IsInitialized directly which throws when mBase itself is not
-        ' initialized.  Guard against that and create the view if needed.
-        If Item.mBase.IsInitialized = False Then
-            ' first add the item to our base using its public helper which will initialize the
-            ' view and respect any width/height specs set on the item.
-            Item.AddToParent(mBase, 0, 0, 1dip, 1dip)
-        Else
-            Dim parent As B4XView = Item.mBase.Parent
-            If parent.IsInitialized = False Or parent <> mBase Then
-                ' preserve item's width/height if already set
-                Dim w As Int = Item.mBase.Width
-                Dim h As Int = Item.mBase.Height
-                mBase.AddView(Item.mBase, 0, 0, Max(1dip, w), Max(1dip, h))
+        If gn.Length = 0 Then
+            If mBase.IsInitialized And mBase.Tag <> Null Then
+                gn = "group_" & mBase.Tag
+            Else
+                gn = "group_" & mEventName
             End If
         End If
-        ' reposition all items
-        Refresh
+        itemCollapse.setGroupName(gn)
+        itemCollapse.setIconPosition(msIconPosition)
+        itemCollapse.setIcon(msIcon)
+        itemCollapse.setShadow(msShadow)
+        itemCollapse.setRounded(msRounded)
+        
+        If mBase.IsInitialized Then
+            If itemCollapse.mBase.IsInitialized = False Then
+                itemCollapse.AddToParent(mBase, 0, 0, 1dip, 1dip)
+            Else
+                Dim parent As B4XView = itemCollapse.mBase.Parent
+                If parent.IsInitialized = False Or parent <> mBase Then
+                    If parent.IsInitialized Then itemCollapse.mBase.RemoveViewFromParent
+                    Dim w As Int = itemCollapse.mBase.Width
+                    Dim h As Int = itemCollapse.mBase.Height
+                    mBase.AddView(itemCollapse.mBase, 0, 0, Max(1dip, w), Max(1dip, h))
+                End If
+            End If
+            Refresh
+        Else
+            If itemCollapse.mBase.IsInitialized = False Then
+                Dim pDummy As Panel
+                pDummy.Initialize("")
+                itemCollapse.DesignerCreateView(pDummy, Null, CreateMap())
+            End If
+        End If
     End If
 End Sub
 
@@ -371,25 +391,60 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
     ' Ensure they fit the width and auto-size the accordion height.
     If inResize Then Return
     inResize = True
+    Dim targetW As Int = dWidth
+    If targetW <= 0 And mBase.Parent.IsInitialized And mBase.Parent.Width > 0 Then
+        targetW = mBase.Parent.Width
+    End If
+    If targetW <= 0 Then targetW = mBase.Width
+    If targetW <= 0 Then targetW = 100%x
+    mBase.Width = targetW
     Dim currentY As Int = 0
     For i = 0 To mBase.NumberOfViews - 1
         Dim v As B4XView = mBase.GetView(i)
         If v.Tag Is B4XDaisyCollapse Then
-            v.SetLayoutAnimated(0, 0, currentY, dWidth, v.Height)
-            ' Programmatic custom views don't auto-fire Base_Resize on SetLayoutAnimated,
-            ' so explicitly tell the Collapse to re-render at the new width (draws icons etc.)
             Dim col As B4XDaisyCollapse = v.Tag
-            col.Base_Resize(dWidth, v.Height)
-            currentY = currentY + v.Height + miSpaceY
+            col.Base_Resize(targetW, 0)
+            Dim itemH As Int = Max(40dip, v.Height)
+            v.SetLayoutAnimated(0, 0, currentY, targetW, itemH)
+            currentY = currentY + itemH + miSpaceY
         End If
     Next
     ' Auto-shrink accordion to fit contents and shift page siblings by the delta
     If currentY > 0 Then
         Dim prevH As Int = mBase.Height
         mBase.Height = currentY
+        mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, targetW, currentY)
+        If mBase.Parent.IsInitialized Then
+            If (mBase.Parent.Tag Is B4XDaisyAccordion) = False Then
+                mBase.Parent.Height = currentY
+                #If B4A
+                Try
+                    Dim joP As JavaObject = mBase.Parent
+                    Dim joLP As JavaObject = joP.RunMethod("getLayoutParams", Null)
+                    If joLP.IsInitialized Then
+                        joLP.SetField("height", currentY)
+                        joP.RunMethod("requestLayout", Null)
+                    End If
+                Catch
+                    If B4XDaisyApp.DebugLogs Then Log("B4XDaisyAccordion.Base_Resize: " & LastException.Message)
+                End Try
+                #End If
+            End If
+        End If
         B4XDaisyVariants.ShiftSiblingsBelow(mBase, currentY - prevH, 200)
     End If
     inResize = False
+End Sub
+
+Public Sub getPreferredHeight As Int
+    If mBase.IsInitialized Then Return mBase.Height
+    Return 0
+End Sub
+
+Public Sub Reflow(iAvailableWidth As Int) As Int
+    If mBase.IsInitialized = False Then Return 0
+    Base_Resize(iAvailableWidth, 0)
+    Return mBase.Height
 End Sub
 #End Region
 
@@ -462,6 +517,16 @@ Public Sub getVisible As Boolean
 End Sub
 
 #End Region
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
 
 Public Sub View As B4XView
 	Dim empty As B4XView

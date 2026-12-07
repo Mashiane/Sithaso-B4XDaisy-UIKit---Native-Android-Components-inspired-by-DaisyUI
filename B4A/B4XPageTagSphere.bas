@@ -253,6 +253,7 @@ Private Sub BuildShowcase4(YStart As Int) As Int
 			Dim b As B4XBitmap = xui.LoadBitmapResize(File.DirAssets, fname, 88dip, 88dip, True)
 			bmps.Add(b)
 		Catch
+		    If B4XDaisyApp.DebugLogs Then Log("B4XPageTagSphere.BuildShowcase4: " & LastException.Message)
 		End Try
 	Next
 	sphere5.setBitmaps(bmps)

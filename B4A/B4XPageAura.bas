@@ -197,6 +197,7 @@ Private Sub AddSimpleCardAura(Left As Int, Top As Int, W As Int, H As Int, Style
             body.AddView(xb, 0, 0, Max(1dip, body.Width), 30dip)
         End If
     Catch
+        If B4XDaisyApp.DebugLogs Then Log("B4XPageAura.AddSimpleCardAura: " & LastException.Message)
     End Try
 
     Dim cw As Int = card.getContainer.Width
@@ -232,6 +233,7 @@ Private Sub AddPricingCardAura(Left As Int, Top As Int, W As Int, H As Int)
             body.AddView(xb, 0, 0, Max(1dip, body.Width), 80dip)
         End If
     Catch
+        If B4XDaisyApp.DebugLogs Then Log("B4XPageAura.AddPricingCardAura: " & LastException.Message)
     End Try
 
     Dim cw As Int = card.getContainer.Width

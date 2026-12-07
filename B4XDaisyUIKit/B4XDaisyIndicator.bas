@@ -127,8 +127,10 @@ Public Sub AddToParent(vParent As B4XView, iLeft As Int, iTop As Int, iWidth As 
 	Dim empty As B4XView
 	If vParent.IsInitialized = False Then Return empty
 
-	Dim w As Int = Max(1dip, iWidth)
-	Dim h As Int = Max(1dip, iHeight)
+	Dim w As Int = iWidth
+	Dim h As Int = iHeight
+	If w <= 0 Then w = 32dip
+	If h <= 0 Then h = 32dip
 
 	Dim p As Panel
 	p.Initialize("")
@@ -174,6 +176,17 @@ End Sub
 Public Sub AddToParentAt(vParent As B4XView, iLeft As Int, iTop As Int, iWidth As Int, iHeight As Int) As B4XView
 	Return AddToParent(vParent, iLeft, iTop, iWidth, iHeight)
 End Sub
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
+
 
 Public Sub View As B4XView
 	Dim empty As B4XView
@@ -711,8 +724,9 @@ Public Sub setWidth(iValue As Int)
 End Sub
 
 Public Sub getWidth As Int
-	If mBase.IsInitialized Then Return mBase.Width
-	Return 0
+	If mBase.IsInitialized And mBase.Width > 0 Then Return mBase.Width
+	If BadgeComp.IsInitialized Then Return BadgeComp.getWidth
+	Return 32dip
 End Sub
 
 Public Sub setHeight(iValue As Int)
@@ -720,8 +734,9 @@ Public Sub setHeight(iValue As Int)
 End Sub
 
 Public Sub getHeight As Int
-	If mBase.IsInitialized Then Return mBase.Height
-	Return 0
+	If mBase.IsInitialized And mBase.Height > 0 Then Return mBase.Height
+	If BadgeComp.IsInitialized Then Return BadgeComp.getHeight
+	Return 32dip
 End Sub
 
 #End Region

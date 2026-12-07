@@ -32,14 +32,8 @@ End Sub
 Public Sub GetCachedSvgBitmap(sKey As String) As B4XBitmap
     EnsureSvgTextCache
     If SvgBitmapCache.ContainsKey(sKey) Then
-        #If DEBUG
-        If DebugLogs Then Log("DaisySvgCache: bitmap hit " & sKey)
-        #End If
         Return SvgBitmapCache.Get(sKey)
     End If
-    #If DEBUG
-    If DebugLogs Then Log("DaisySvgCache: bitmap miss " & sKey)
-    #End If
     Dim nullBmp As B4XBitmap
     Return nullBmp
 End Sub
@@ -56,14 +50,8 @@ Public Sub GetCachedSvgText(sPath As String, sDefaultText As String) As String
     If key.Length = 0 Then Return sDefaultText
     EnsureSvgTextCache
     If SvgTextCache.ContainsKey(key) Then
-        #If DEBUG
-        If DebugLogs Then Log("DaisySvgCache: text hit " & key)
-        #End If
         Return SvgTextCache.Get(key)
     End If
-    #If DEBUG
-    If DebugLogs Then Log("DaisySvgCache: text miss " & key)
-    #End If
     Dim raw As String = ReadSvgText(sPath)
     If raw.Length = 0 Then Return sDefaultText
     SvgTextCache.Put(key, raw)
@@ -74,12 +62,26 @@ End Sub
 ' EvictCache: drops oldest entries (insertion order) until Map.Size <= Cap.
 ' FIFO, not true LRU. Sufficient to bound memory; revisit if a hot working set
 ' larger than Cap causes thrash.
-Private Sub EvictCache(mCache As Map, iCap As Int)
+Private Sub EvictCache1(mCache As Map, iCap As Int)
     Do While mCache.Size > iCap
         Dim keys As List = mCache.Keys
         mCache.Remove(keys.Get(0))
-    Loop
+	Loop
 End Sub
+
+'https://www.b4x.com/android/forum/threads/b4x-b4a-b4xdaisyuikit-native-components-inspired-by-daisyui-tailwind.170352/post-1053652
+Private Sub EvictCache(mCache As Map, iCap As Int)
+	Do While mCache.Size > iCap
+		Dim oldest As Object = Null
+		For Each k As Object In mCache.Keys
+			oldest = k
+			Exit
+		Next
+		If oldest = Null Then Exit
+		mCache.Remove(oldest)
+	Loop
+End Sub
+
 
 Private Sub NormalizeSvgCacheKey(sPath As String) As String
     If sPath = Null Then Return ""

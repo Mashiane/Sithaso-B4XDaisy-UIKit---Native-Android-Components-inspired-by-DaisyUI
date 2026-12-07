@@ -173,6 +173,16 @@ Public Sub getContainer As B4XView
     Return mBase
 End Sub
 
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
+
 Public Sub View As B4XView
 	Dim empty As B4XView
 	If mBase.IsInitialized = False Then Return empty
@@ -197,6 +207,7 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
         Try 
 			cvsConic.Resize(w, h) 
 		Catch 
+		    If B4XDaisyApp.DebugLogs Then Log("B4XDaisyAura.Base_Resize: " & LastException.Message)
 		End Try
     End If
 

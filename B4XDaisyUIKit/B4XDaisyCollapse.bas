@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -244,8 +244,7 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 	If inResize Then Return
 	inResize = True
 	Dim w As Int = ResolveComponentWidth(dWidth)
-	' Apply resolved width back to self if it differs (e.g. fractional mode)
-	If mWidthMode <> "w-full" And mBase.Parent.IsInitialized Then mBase.Width = w
+	mBase.Width = w
 	' Compute title height from text metrics + padding (CSS: padding 1rem ~ 16dip each side)
 	Dim availTitleW As Int = Max(100dip, w - 64dip)
 	Dim titleH As Int = B4XDaisyVariants.MeasureTextHeightSafe(mTitleText, 14, Typeface.DEFAULT_BOLD, availTitleW, 4dip) + 32dip
@@ -343,12 +342,26 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 		pnlContent.Visible = True
 		pnlContent.SetLayoutAnimated(0, bw, titleH + bw, usableW, contentDesiredH)
 		Content.SetLayoutAnimated(0, 0, 0, usableW, contentDesiredH)
+		mBase.Height = titleH + (2 * bw) + contentDesiredH
 	Else
 		pnlContent.Visible = False
 		pnlContent.SetLayoutAnimated(0, bw, titleH + bw, usableW, 1dip)
 		Content.SetLayoutAnimated(0, 0, 0, usableW, 1dip)
+		mBase.Height = titleH + (2 * bw)
 	End If
+	mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, w, mBase.Height)
 	inResize = False
+End Sub
+
+Public Sub getPreferredHeight As Int
+	If mBase.IsInitialized Then Return mBase.Height
+	Return 48dip
+End Sub
+
+Public Sub Reflow(iAvailableWidth As Int) As Int
+	If mBase.IsInitialized = False Then Return 48dip
+	Base_Resize(iAvailableWidth, mBase.Height)
+	Return mBase.Height
 End Sub
 
 Private Sub DrawIcon
@@ -389,6 +402,12 @@ Private Sub UpdateOpenState(bAnimated As Boolean)
 	If mBase.IsInitialized = False Or mIsAnimating Then Return
 	Dim oldH As Int = mBase.Height
 	Dim w As Int = Max(1dip, mBase.Width)
+	If mBase.Parent.IsInitialized And mBase.Parent.Width > 0 Then
+		If mWidthMode = "w-full" Or mWidthMode = "" Then
+			w = mBase.Parent.Width
+			mBase.Width = w
+		End If
+	End If
 	' Do not animate if view has not been laid out yet (width would be 0 ? NaN in animator)
 	Dim duration As Int = IIf(bAnimated And mBase.Width > 0, 200, 0)
 	Dim titleH As Int = Max(1dip, pnlTitle.Height)
@@ -420,6 +439,19 @@ Private Sub UpdateOpenState(bAnimated As Boolean)
 	Dim parentView As B4XView = mBase.Parent
 	If parentView.IsInitialized Then
 		If (parentView.Tag Is B4XDaisyAccordion) = False Then
+			parentView.Height = mBase.Height
+			#If B4A
+			Try
+				Dim joP As JavaObject = parentView
+				Dim joLP As JavaObject = joP.RunMethod("getLayoutParams", Null)
+				If joLP.IsInitialized Then
+					joLP.SetField("height", mBase.Height)
+					joP.RunMethod("requestLayout", Null)
+				End If
+			Catch
+				If B4XDaisyApp.DebugLogs Then Log("B4XDaisyCollapse.UpdateOpenState: " & LastException.Message)
+			End Try
+			#End If
 			B4XDaisyVariants.ShiftSiblingsBelow(mBase, mBase.Height - oldH, IIf(bAnimated, 200, 0))
 		End If
 	End If
@@ -815,6 +847,16 @@ Public Sub SendToBack
 End Sub
 
 #End Region
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
 
 Public Sub View As B4XView
 	Dim empty As B4XView

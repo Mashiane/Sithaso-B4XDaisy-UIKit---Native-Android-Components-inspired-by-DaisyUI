@@ -92,6 +92,7 @@ Public Sub DesignerCreateView (oBase As Object, lblLbl As Label, mProps As Map)
 '	mCornersRadius = DipToCurrent(Props.GetDefault("CornersRadius", 0))
 	ApplyDesignerProps(mProps)
 	mBase.AddView(iv, 0, 0, mBase.Width, mBase.Height)
+	If mBitmap.IsInitialized Then XUIViewsUtils.SetBitmapAndFill(iv, mBitmap)
 	Update
 End Sub
 
@@ -105,8 +106,25 @@ End Sub
 Public Sub Base_Resize (dWidth As Double, dHeight As Double)
 	If inResize Then Return
 	inResize = True
+	If mBase.IsInitialized And (dWidth > 0 Or dHeight > 0) Then
+		Dim w As Int = IIf(dWidth > 0, dWidth, mBase.Width)
+		Dim h As Int = IIf(dHeight > 0, dHeight, mBase.Height)
+		mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, w, h)
+	End If
 	Update
 	inResize = False
+End Sub
+
+Public Sub getPreferredHeight As Int
+	If mBase.IsInitialized And mBase.Height > 0 Then Return mBase.Height
+	Return 120dip
+End Sub
+
+Public Sub Reflow(iAvailableWidth As Int) As Int
+	Dim h As Int = mBase.Height
+	If h <= 0 Then h = 120dip
+	Base_Resize(iAvailableWidth, h)
+	Return h
 End Sub
 
 'Gets or sets whether to make the rounded image.
@@ -164,7 +182,9 @@ Public Sub setResizeMode(sValue As String)
 End Sub
 
 Public Sub Update
+	If mBase.IsInitialized = False Then Return
 	If mBitmap.IsInitialized = False Then Return
+	If iv.IsInitialized Then XUIViewsUtils.SetBitmapAndFill(iv, mBitmap)
 	UpdateClip
 	Dim ImageViewWidth, ImageViewHeight As Float
 	Dim bmpRatio As Float = mBitmap.Width / mBitmap.Height
@@ -212,7 +232,7 @@ End Sub
 
 Public Sub setBitmap(bmpBmp As B4XBitmap)
 	mBitmap = bmpBmp
-	XUIViewsUtils.SetBitmapAndFill(iv, bmpBmp)
+	If iv.IsInitialized Then XUIViewsUtils.SetBitmapAndFill(iv, bmpBmp)
 	Update
 End Sub
 
@@ -222,6 +242,7 @@ End Sub
 
 
 Private Sub UpdateClip
+	If mBase.IsInitialized = False Then Return
 	If mRounded Then
 		mBase.SetColorAndBorder(mBackgroundColor, 0, 0, Min(mBase.Width / 2, mBase.Height / 2))
 	Else
@@ -315,6 +336,16 @@ Public Sub getVisible As Boolean
 End Sub
 
 #End Region
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
 
 Public Sub View As B4XView
 	Dim empty As B4XView

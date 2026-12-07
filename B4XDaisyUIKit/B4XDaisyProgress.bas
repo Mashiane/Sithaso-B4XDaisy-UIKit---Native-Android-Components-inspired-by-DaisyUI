@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -313,10 +313,7 @@ Private Sub ApplyVisual
 			Case "xl": targetHeight = 20dip
 		End Select
 	End If
-	
-	If mSize <> "none" And mSize <> "" Then
-		mBase.Height = labelAboveH + targetHeight
-	End If
+	mBase.Height = labelAboveH + targetHeight
 	
 	Dim palette As Map = B4XDaisyVariants.GetVariantPalette
 	Dim tokens As Map = B4XDaisyVariants.GetActiveTokens
@@ -535,8 +532,19 @@ Public Sub Base_Resize (dWidth As Double, dHeight As Double)
 	Else
 		lblInlineNumber.Visible = False
 		
+		Dim targetHeight As Int = 12dip
+		Select Case mSize
+			Case "xs": targetHeight = 8dip
+			Case "sm": targetHeight = 10dip
+			Case "md", "none", "", "default": targetHeight = 12dip
+			Case "lg": targetHeight = 16dip
+			Case "xl": targetHeight = 20dip
+		End Select
+		Dim barH As Int = Min(progressH, targetHeight)
+		Dim barY As Int = labelAboveH + (progressH - barH) / 2
+		
 		Dim TotalTrackWidth As Int = w - leftMargin - rightMargin
-		pnlTrack.SetLayoutAnimated(0, leftMargin, labelAboveH, TotalTrackWidth, progressH)
+		pnlTrack.SetLayoutAnimated(0, leftMargin, barY, TotalTrackWidth, barH)
 		
 		' DaisyUI CSS uses simple width scaling for the value bar.
 		Dim range As Float = Max(0.0001, mMaxValue - mfMinValue)
@@ -551,17 +559,17 @@ Public Sub Base_Resize (dWidth As Double, dHeight As Double)
 			' Make sure the progress value doesn't look cut off unrounded at the end if it's very small.
 			barW = Round(TotalTrackWidth * pct)
 			' Enforce minimum width to respect the radius correctly if > 0
-			If pct > 0 And barW < progressH Then barW = progressH
+			If pct > 0 And barW < barH Then barW = barH
 			If pct = 0 Then barW = 0
-			pnlValue.SetLayoutAnimated(0, leftMargin, labelAboveH, Max(0, barW), progressH)
+			pnlValue.SetLayoutAnimated(0, leftMargin, barY, Max(0, barW), barH)
 		Else
 			barW = Round(TotalTrackWidth * 0.3)
 			StartIndeterminateAnimation
 		End If
-		tipAnchor.SetLayoutAnimated(0, leftMargin + Max(0, barW), labelAboveH, 1dip, progressH)
+		tipAnchor.SetLayoutAnimated(0, leftMargin + Max(0, barW), barY, 1dip, barH)
 		
 		' Ensure rounding stays perfectly pill-shaped if resized dynamically
-		Dim radius As Float = Max(1dip, progressH / 2)
+		Dim radius As Float = Max(1dip, barH / 2)
 		pnlTrack.SetColorAndBorder(pnlTrack.Color, 0, 0, radius)
 		pnlValue.SetColorAndBorder(pnlValue.Color, 0, 0, radius)
 	End If
@@ -1039,6 +1047,44 @@ Public Sub GetComputedHeight As Int
 	Return mBase.Height
 End Sub
 
+
+Public Sub getPreferredHeight As Int
+	Dim targetHeight As Int = 12dip
+	If mbShowNumberInline Then
+		Select Case mSize
+			Case "xs": targetHeight = 24dip
+			Case "sm": targetHeight = 26dip
+			Case "md", "none", "", "default": targetHeight = 28dip
+			Case "lg": targetHeight = 32dip
+			Case "xl": targetHeight = 40dip
+		End Select
+	Else
+		Select Case mSize
+			Case "xs": targetHeight = 8dip
+			Case "sm": targetHeight = 10dip
+			Case "md", "none", "", "default": targetHeight = 12dip
+			Case "lg": targetHeight = 16dip
+			Case "xl": targetHeight = 20dip
+		End Select
+	End If
+	Dim labelH As Int = 0
+	If mbLabelVisible And msLabelAbove <> "" Then
+		labelH = 20dip
+	End If
+	Return labelH + targetHeight
+End Sub
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+	Dim iH As Int = getPreferredHeight
+	If iH <= 0 Then iH = 12dip
+	Return AddToParent(vHost, 0, 0, iWidth, iH)
+End Sub
 
 Public Sub View As B4XView
 	Dim empty As B4XView

@@ -1,4 +1,4 @@
-B4A=true
+﻿B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -95,6 +95,16 @@ Public Sub AddToParent(vParent As B4XView, iLeft As Int, iTop As Int, iWidth As 
 	vParent.AddView(mBase, iLeft, iTop, w, h)
 End Sub
 
+''' <summary>
+''' Mounts the component declaratively into a parent staging host (used by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls).
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+	AddToParent(vHost, 0, 0, iWidth, 240dip)
+	Return mBase
+End Sub
+
 Private Sub BuildUI
 	mBase.RemoveAllViews
 	
@@ -109,6 +119,10 @@ Private Sub BuildUI
 	mPdfCore.Initialize("PDFium")
 	mPdfView.Initialize("PDFium")
 	pnlPdfHost.AddView(mPdfView, 0, 0, pnlPdfHost.Width, pnlPdfHost.Height)
+	AttachTouchDisallow(mPdfView)
+	If msCurrentDir.Length > 0 And msCurrentFile.Length > 0 Then
+		Reload
+	End If
 	#End If
 
 	' 2. Toolbar Panel
@@ -216,9 +230,10 @@ End Sub
 
 ' Load PDF file from File.DirAssets (automatically copies to xui.DefaultFolder)
 Public Sub LoadAsset(sFileName As String)
-	If File.Exists(File.DirAssets, sFileName) Then
-		File.Copy(File.DirAssets, sFileName, xui.DefaultFolder, sFileName)
-		LoadFile(xui.DefaultFolder, sFileName)
+	Dim sTarget As String = sFileName.ToLowerCase
+	If File.Exists(File.DirAssets, sTarget) Then
+		File.Copy(File.DirAssets, sTarget, xui.DefaultFolder, sTarget)
+		LoadFile(xui.DefaultFolder, sTarget)
 	Else
 		If B4XDaisyApp.DebugLogs Then Log("PDF asset file not found: " & sFileName)
 	End If
@@ -344,7 +359,43 @@ Private Sub pnlPdfHost_Touch (iAction As Int, fX As Float, fY As Float)
 	B4XDaisyVariants.RequestDisallowParentIntercept(mBase, iAction)
 End Sub
 
+Private Sub AttachTouchDisallow(vTarget As View)
+	If vTarget.IsInitialized = False Then Return
+	Try
+		Dim joView As JavaObject = vTarget
+		Dim oListener As Object = joView.CreateEventFromUI("android.view.View$OnTouchListener", "OnTouch", False)
+		joView.RunMethod("setOnTouchListener", Array(oListener))
+	Catch
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyPDFView.AttachTouchDisallow: " & LastException.Message)
+	End Try
+End Sub
 
+Private Sub OnTouch_Event (sMethodName As String, oArgs() As Object) As Object
+	If oArgs.Length > 1 Then
+		Try
+			Dim joMotionEvent As JavaObject = oArgs(1)
+			Dim iAction As Int = joMotionEvent.RunMethod("getActionMasked", Null)
+			B4XDaisyVariants.RequestDisallowParentIntercept(mBase, iAction)
+		Catch
+			If B4XDaisyApp.DebugLogs Then Log("B4XDaisyPDFView.OnTouch_Event: " & LastException.Message)
+		End Try
+	End If
+	Return False
+End Sub
+
+Private Sub PDFium_onError(oError As Object)
+	If B4XDaisyApp.DebugLogs Then Log("B4XDaisyPDFView.PDFium_onError: " & oError)
+	If xui.SubExists(mCallBack, mEventName & "_OnError", 1) Then
+		CallSub2(mCallBack, mEventName & "_OnError", oError)
+	End If
+End Sub
+
+Private Sub PDFium_onPageError(iPage As Int, oError As Object)
+	If B4XDaisyApp.DebugLogs Then Log("B4XDaisyPDFView.PDFium_onPageError (page " & iPage & "): " & oError)
+	If xui.SubExists(mCallBack, mEventName & "_OnPageError", 2) Then
+		CallSub3(mCallBack, mEventName & "_OnPageError", iPage, oError)
+	End If
+End Sub
 #End If
 
 ' Event handlers for toolbar buttons

@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -141,6 +141,7 @@ Private Sub RebuildContainer
         Dim dt As B4XDaisyText
         dt = mItems.Get(i)
         dt.AddToParent(Container, 0, 0, W, H)
+        dt.View.Tag = dt
         dt.RefreshText
     Next
     ' Measure tallest item - expand mBase if any item overflows the slot
@@ -171,6 +172,7 @@ Private Sub RebuildContainer
         Dim wrap As B4XDaisyText
         wrap.Initialize(mCallBack, "")
         wrap.AddToParent(Container, 0, 0, W, H)
+        wrap.View.Tag = wrap
         wrap.Text = first.getText
         wrap.setVariant(first.getVariant)
         wrap.setTextSize(first.getTextSize)
@@ -282,6 +284,17 @@ Public Sub getTag As Object
     Return mTag
 End Sub
 
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Dim iH As Int = 40dip
+    Return AddToParent(vHost, 0, 0, iWidth, iH)
+End Sub
+
 Public Sub View As B4XView
 	Dim empty As B4XView
 	If mBase.IsInitialized = False Then Return empty
@@ -293,6 +306,11 @@ End Sub
 Public Sub Base_Resize(dWidth As Double, dHeight As Double)
     If inResize Then Return
     inResize = True
+    If mBase.IsInitialized And (dWidth > 0 Or dHeight > 0) Then
+        Dim w As Int = IIf(dWidth > 0, dWidth, mBase.Width)
+        Dim h As Int = IIf(dHeight > 0, dHeight, mBase.Height)
+        mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, w, h)
+    End If
     If ClippingContainer.IsInitialized And dHeight > 0 Then
         ClippingContainer.SetLayoutAnimated(0, 0, 0, dWidth, dHeight)
         
@@ -302,26 +320,48 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
         For i = 0 To totalItems - 1
             Dim v As B4XView = Container.GetView(i)
             v.SetLayoutAnimated(0, 0, i * dHeight, dWidth, dHeight)
+            If v.Tag <> Null And v.Tag Is B4XDaisyText Then
+                Dim dt As B4XDaisyText = v.Tag
+                dt.Base_Resize(dWidth, dHeight)
+            End If
         Next
     End If
     inResize = False
+End Sub
+
+Public Sub getPreferredHeight As Int
+    If mBase.IsInitialized And mBase.Height > 0 Then Return mBase.Height
+    Return 36dip
+End Sub
+
+Public Sub Reflow(iAvailableWidth As Int) As Int
+    Dim h As Int = mBase.Height
+    If h <= 0 Then h = 36dip
+    Base_Resize(iAvailableWidth, h)
+    Return h
 End Sub
 
 Private Sub RotationTimer_Tick
     If mItems.Size <= 1 Or Animating Then Return
     
     ' Detachment safety
-    If mBase.IsInitialized = False Or mBase.Parent.IsInitialized = False Then
+    If mBase.IsInitialized = False Or mBase.Parent.IsInitialized = False Or mBase.Visible = False Then
         RotationTimer.Enabled = False
         Return
     End If
     
+    Dim h As Int = mBase.Height
+    If h <= 0 Or mBase.Width <= 0 Or Container.IsInitialized = False Or Container.Height <= 0 Then Return
+    
     Animating = True
     Dim nextIndex As Int = CurrentIndex + 1
-    Dim h As Int = mBase.Height
     
     ' Animate to next item
-    Container.SetLayoutAnimated(500, 0, -nextIndex * h, mBase.Width, Container.Height)
+    Try
+        Container.SetLayoutAnimated(500, 0, -nextIndex * h, mBase.Width, Container.Height)
+    Catch
+        If B4XDaisyApp.DebugLogs Then Log("B4XDaisyTextRotate.RotationTimer_Tick: " & LastException.Message)
+    End Try
     
     Sleep(550) ' Wait for animation
     
@@ -329,7 +369,13 @@ Private Sub RotationTimer_Tick
     ' seamless wrap check: if we just showed the fake last item (copy of first), reset to 0
     If CurrentIndex >= mItems.Size Then
         CurrentIndex = 0
-        Container.SetLayoutAnimated(0, 0, 0, mBase.Width, Container.Height)
+        If mBase.IsInitialized And Container.IsInitialized And mBase.Width > 0 And Container.Height > 0 Then
+            Try
+                Container.SetLayoutAnimated(0, 0, 0, mBase.Width, Container.Height)
+            Catch
+                If B4XDaisyApp.DebugLogs Then Log("B4XDaisyTextRotate.RotationTimer_Tick: " & LastException.Message)
+            End Try
+        End If
     End If
     
     Animating = False
@@ -342,8 +388,20 @@ Private Sub ApplyDesignerProps(mProps As Map)
     Dim sDur As String = B4XDaisyVariants.GetPropString(mProps, "Duration", "3s")
     setDuration(sDur)
     mVariant = B4XDaisyVariants.GetPropString(mProps, "Variant", mVariant)
-    Dim sItems As String = B4XDaisyVariants.GetPropString(mProps, "Items", "1")
-    If sItems.Length > 0 Then SetItems(Regex.Split(",", sItems))
+    If mItems.IsInitialized = False Or mItems.Size = 0 Then
+        If mProps.ContainsKey("Items") Then
+            Dim sItems As String = mProps.Get("Items")
+            If sItems.Length > 0 And sItems <> "1" Then
+                Dim rawArr() As String = Regex.Split(",", sItems)
+                Dim lstClean As List
+                lstClean.Initialize
+                For Each s As String In rawArr
+                    lstClean.Add(s.Trim)
+                Next
+                SetItems(lstClean)
+            End If
+        End If
+    End If
     mVisible = B4XDaisyVariants.GetPropBool(mProps, "Visible", mVisible)
 End Sub
 

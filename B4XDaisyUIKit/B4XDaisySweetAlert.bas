@@ -1,4 +1,4 @@
-B4A=true
+﻿B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -1429,7 +1429,7 @@ Private Sub GetVisibleWindowHeight As Int
 		Dim iTop As Int = joRect.GetField("top")
 		Return iBottom - iTop
 	Catch
-		Log("B4XDaisySweetAlert.GetVisibleWindowHeight: " & LastException.Message)
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisySweetAlert.GetVisibleWindowHeight: " & LastException.Message)
 		Return 0
 	End Try
 End Sub
@@ -1579,7 +1579,7 @@ Private Sub ShowSoftKeyboard
 			joImm.RunMethod("showSoftInput", Array(joEdit, 1)) ' 1 = SHOW_IMPLICIT
 		End If
 	Catch
-		Log("B4XDaisySweetAlert.ShowSoftKeyboard: " & LastException.Message)
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisySweetAlert.ShowSoftKeyboard: " & LastException.Message)
 	End Try
 End Sub
 
@@ -1602,7 +1602,7 @@ Private Sub HideSoftKeyboard
 			End If
 		End If
 	Catch
-		Log("B4XDaisySweetAlert.HideSoftKeyboard: " & LastException.Message)
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisySweetAlert.HideSoftKeyboard: " & LastException.Message)
 	End Try
 End Sub
 
@@ -1624,7 +1624,7 @@ Private Sub FindEditText(vParent As B4XView) As JavaObject
 			End If
 		Next
 	Catch
-		Log("B4XDaisySweetAlert.FindEditText: " & LastException.Message)
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisySweetAlert.FindEditText: " & LastException.Message)
 	End Try
 	Return nullJo
 End Sub
@@ -1645,7 +1645,7 @@ Private Sub FindEditTextInViewGroup(joGroup As JavaObject) As JavaObject
 			End If
 		Next
 	Catch
-		Log("B4XDaisySweetAlert.FindEditTextInViewGroup: " & LastException.Message)
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisySweetAlert.FindEditTextInViewGroup: " & LastException.Message)
 	End Try
 	Return nullJo
 End Sub

@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -98,7 +98,7 @@ Public Sub DesignerCreateView(oBase As Object, lblLbl As Label, mProps As Map)
 	mBase.AddView(pnlBody, 0, 0, 1dip, 1dip)
 	partBody.Initialize(Me, "")
 	Dim pt As Panel
-	pt.Initialize("surface")
+	pt.Initialize("")
 	pnlTitle = pt
 	pnlBody.AddView(pnlTitle, 0, 0, 1dip, 1dip)
 	partTitle.Initialize(Me, "")
@@ -108,7 +108,7 @@ Public Sub DesignerCreateView(oBase As Object, lblLbl As Label, mProps As Map)
 	pnlContent = pc
 	pnlBody.AddView(pnlContent, 0, 0, 1dip, 1dip)
 	Dim pa As Panel
-	pa.Initialize("surface")
+	pa.Initialize("")
 	pnlActions = pa
 	pnlBody.AddView(pnlActions, 0, 0, 1dip, 1dip)
 	partActions.Initialize(Me, "")
@@ -189,6 +189,8 @@ Private Sub ApplyBodyTextColorRecursive(vParentView As B4XView, iColorValue As I
 End Sub
 
 Private Sub ApplyNativeTextColor(vTarget As B4XView, iColorValue As Int)
+	If vTarget.IsInitialized = False Then Return
+	If (vTarget Is Label) = False Then Return
 	#If B4A
 		Try
 			Dim jo As JavaObject = vTarget
@@ -1021,6 +1023,16 @@ Public Sub getVisible As Boolean
 End Sub
 
 #End Region
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
 
 Public Sub View As B4XView
 	Dim empty As B4XView

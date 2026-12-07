@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -215,6 +215,17 @@ Private Sub ResolvePxSizeSpec(fSizeDip As Float) As String
 	Return px & "px"
 End Sub
 
+Public Sub getPreferredHeight As Int
+	If mWidth > 0 Then Return mWidth
+	Return 64dip
+End Sub
+
+Public Sub getPreferredWidth As Int
+	If mWidth > 0 Then Return mWidth
+	Return 64dip
+End Sub
+
+
 Public Sub Base_Resize(dWidth As Double, dHeight As Double)
     If mBase.IsInitialized = False Or Surface.IsInitialized = False Then Return
 
@@ -222,6 +233,7 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
     inResize = True
     Dim availableW As Int = Max(1dip, dWidth)
     Dim availableH As Int = Max(1dip, dHeight)
+    mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, availableW, availableH)
 
     ' Always fit inside what the parent actually gave us
     Dim size As Int = Max(1dip, Min(availableW, availableH))
@@ -327,13 +339,9 @@ Public Sub DrawComponent
 		End If
 		lblText.Text = $"${mPrefix}${dsText}${mSuffix}"$
 		
-		' Dynamic font sizing (converted from pixels to SP)
-		Dim fontSizePx As Float = contentAreaSize * 0.25
-		#If B4A Or B4i
-		lblText.Font = xui.CreateDefaultFont(fontSizePx / xui.Scale)
-		#Else
-		lblText.Font = xui.CreateDefaultFont(fontSizePx)
-		#End If
+		' Dynamic font sizing
+		Dim fontSizeSp As Float = Max(11, Round(contentAreaSize * 0.32))
+		lblText.Font = xui.CreateDefaultFont(fontSizeSp)
 	Else If mDisplayType = "svg" Then
 		lblText.Visible = False
 		If mSvgAsset.Trim.Length > 0 Then
@@ -554,18 +562,19 @@ Public Sub getVariant As String
 	Return mVariant
 End Sub
 
-Public Sub setSize(oValue As Object)
-	Dim v As Float = Max(16dip, B4XDaisyVariants.TailwindSizeToDip(oValue, Min(mWidth, mHeight)))
+Public Sub setSize(sSize As String)
+	Dim v As Float = Max(16dip, B4XDaisyVariants.TailwindSizeToDip(sSize, Min(mWidth, mHeight)))
 	mWidth = v
 	mHeight = v
 	mWidthExplicit = True
 	mHeightExplicit = True
 	If mBase.IsInitialized = False Then Return
-	Base_Resize(mBase.Width, mBase.Height)
+	mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, v, v)
+	Base_Resize(v, v)
 End Sub
 
-Public Sub getSize As Float
-	Return mWidth
+Public Sub getSize As String
+	Return mWidth & "px"
 End Sub
 
 Public Sub getWidth As Float
@@ -693,6 +702,18 @@ Public Sub getBorderWidth As String
 	Return mBorderWidth
 End Sub
 
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+	Dim sz As Int = getPreferredHeight
+	If sz <= 0 Then sz = 64dip
+	Return AddToParent(vHost, 0, 0, sz, sz)
+End Sub
 
 Public Sub View As B4XView
 	Dim empty As B4XView

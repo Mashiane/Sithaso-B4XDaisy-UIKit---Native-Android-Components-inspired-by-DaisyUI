@@ -171,6 +171,21 @@ Private Sub SetupCustomListView
     #End If
 End Sub
 
+Public Sub getPreferredHeight As Int
+	If clv.IsInitialized And clv.sv.IsInitialized Then
+		Dim contentH As Int = clv.sv.ScrollViewContentHeight
+		If contentH > 0 Then Return contentH + (miPadding * 2)
+	End If
+	Return B4XDaisyVariants.TailwindSizeToDip(msHeight, 140dip)
+End Sub
+
+Public Sub Reflow(iAvailableWidth As Int) As Int
+	Dim h As Int = getPreferredHeight
+	If h <= 0 Then h = 140dip
+	Base_Resize(iAvailableWidth, h)
+	Return h
+End Sub
+
 Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 	If mBase = Null Then Return
 	If mBase.IsInitialized = False Then Return
@@ -912,6 +927,16 @@ Public Sub RemoveViewFromParent
 	If mBase <> Null And mBase.IsInitialized Then mBase.RemoveViewFromParent
 End Sub
 
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
+
 Public Sub View As B4XView
 	Dim empty As B4XView
 	If mBase.IsInitialized = False Then Return empty
@@ -996,7 +1021,11 @@ Private Sub clvTouch_Event(sMethodName As String, oArgs() As Object) As Object
 		Dim motionEvent As JavaObject = oArgs(1)
 		Dim Action As Int = motionEvent.RunMethod("getAction", Null)
 		If Action = 0 Or Action = 2 Then
-			RequestDisallowInterceptOnAncestors
+			If clv.IsInitialized And clv.sv.IsInitialized Then
+				If clv.sv.ScrollViewContentHeight > clv.sv.Height Then
+					RequestDisallowInterceptOnAncestors
+				End If
+			End If
 		End If
 	End If
 	Return False

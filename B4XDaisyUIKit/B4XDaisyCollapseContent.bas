@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -127,7 +127,17 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 	Dim h As Int = Max(1dip, dHeight)
 	' Add padding similar to DaisyUI collapse-content (typically px-4 pb-4)
 	Dim pad As Int = 16dip
-	pnlContent.SetLayoutAnimated(0, pad, 0, Max(1dip, w - (pad * 2)), Max(1dip, h - (pad * 1.5)))
+	Dim contentInnerW As Int = Max(1dip, w - (pad * 2))
+	pnlContent.SetLayoutAnimated(0, pad, 0, contentInnerW, Max(1dip, h - (pad * 1.5)))
+	For i = 0 To pnlContent.NumberOfViews - 1
+		Dim vChild As B4XView = pnlContent.GetView(i)
+		If vChild.Tag Is B4XDaisyText Then
+			Dim dt As B4XDaisyText = vChild.Tag
+			dt.Base_Resize(contentInnerW, dt.GetComputedHeight)
+		Else If vChild.Width <> contentInnerW Then
+			vChild.Width = contentInnerW
+		End If
+	Next
 	DoAutoResize
 	inResize = False
 End Sub
@@ -279,6 +289,16 @@ Public Sub SendToBack
 End Sub
 
 #End Region
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
 
 Public Sub View As B4XView
 	Dim empty As B4XView

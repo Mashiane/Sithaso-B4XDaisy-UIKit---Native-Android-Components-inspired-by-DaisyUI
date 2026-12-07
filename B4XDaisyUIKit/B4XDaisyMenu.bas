@@ -169,6 +169,7 @@ Private Sub ApplyDesignerProps(mProps As Map)
     msBadgeRounded = B4XDaisyVariants.NormalizeRounded(B4XDaisyVariants.GetPropString(mProps, "BadgeRounded", msBadgeRounded))
     mbRightBorder = B4XDaisyVariants.GetPropBool(mProps, "RightBorder", mbRightBorder)
     mRightBorderColor = B4XDaisyVariants.GetPropColor(mProps, "RightBorderColor", mRightBorderColor)
+    mbRailMode = B4XDaisyVariants.GetPropBool(mProps, "RailMode", mbRailMode)
 End Sub
 
 Public Sub AddToParent(vParent As B4XView, iLeft As Int, iTop As Int, iWidth As Int, iHeight As Int) As B4XView
@@ -1986,6 +1987,16 @@ End Sub
 
 Public Sub RemoveViewFromParent
     If mBase.IsInitialized Then mBase.RemoveViewFromParent
+End Sub
+
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
 End Sub
 
 Public Sub View As B4XView

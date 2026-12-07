@@ -458,6 +458,7 @@ Private Sub ForwardIME(s As B4XDaisySweetAlert, NewHeight As Int, OldHeight As I
 	Try
 		s.IME_HeightChanged(NewHeight, OldHeight)
 	Catch
+	    If B4XDaisyApp.DebugLogs Then Log("B4XPageSweetAlertInputs.ForwardIME: " & LastException.Message)
 	End Try
 End Sub
 

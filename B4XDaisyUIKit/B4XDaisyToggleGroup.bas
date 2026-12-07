@@ -183,6 +183,16 @@ End Sub
 ''' <summary>
 ''' Helper accessor for getView.
 ''' </summary>
+''' <summary>
+''' Declarative mount entry (2-arg CallSub-compatible convention).
+''' Mounts into the given host with automatic height; invoked internally by
+''' B4XDaisyColumn/Row/Scaffold so page code stays free of AddToParent calls.
+''' Returns the root view.
+''' </summary>
+Public Sub MountDeclarative(vHost As B4XView, iWidth As Int) As B4XView
+    Return AddToParent(vHost, 0, 0, iWidth, 0)
+End Sub
+
 Public Sub View As B4XView
 	Dim empty As B4XView
 	If mBase.IsInitialized = False Then Return empty
@@ -201,6 +211,13 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 	If mBase.IsInitialized = False Then Return
 	If inResize Then Return
 	inResize = True
+	' Honor the handed width (e.g. declarative Reflow): the layout below
+	' derives everything from mBase.Width, which otherwise keeps its
+	' staging size and the fieldset overflows its parent.
+	Dim wNew As Int = Max(1dip, dWidth)
+	If mBase.Width <> wNew Then
+		mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, wNew, Max(1dip, mBase.Height))
+	End If
 	Refresh
 	inResize = False
 End Sub
@@ -1096,10 +1113,11 @@ End Sub
 
 #Region Internal Helpers
 Private Sub BuildDefinitionsFromSpec(sSpec As String)
-	ToggleDefs.Clear
-	If sSpec = Null Then Return
-	Dim src As String = sSpec.Trim
+	' An empty spec keeps programmatically added definitions (AddItem/setItems).
+	Dim src As String = ""
+	If sSpec <> Null Then src = sSpec.Trim
 	If src.Length = 0 Then Return
+	ToggleDefs.Clear
 
 	Dim parts() As String = Regex.Split("\|", src)
 	For i = 0 To parts.Length - 1
