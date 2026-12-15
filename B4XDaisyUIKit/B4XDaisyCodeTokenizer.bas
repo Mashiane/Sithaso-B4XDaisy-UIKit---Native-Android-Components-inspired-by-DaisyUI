@@ -256,7 +256,7 @@ Private Sub GetPreviousWord(Line As String, StartIndex As Int) As String
 End Sub
 
 Private Sub IsB4XKeyword(Value As String) As Boolean
-    Dim words As String = " array as catch continue dim do each else elseif end exit false for if in is loop me next not nothing null private public raiseevent return select sleep step sub then to true try type until wait while "
+    Dim words As String = " array as catch continue dim do each else elseif end exit for if in is loop next not private public raiseevent return select sleep step sub then to try type until wait while "
     Return words.Contains(" " & Value & " ")
 End Sub
 
