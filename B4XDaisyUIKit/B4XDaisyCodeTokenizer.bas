@@ -288,7 +288,7 @@ Private Sub IsB4XOperatorWord(Value As String) As Boolean
 End Sub
 
 Private Sub IsB4XType(Value As String) As Boolean
-    Dim words As String = " boolean byte char double float int long object short string list map "
+    Dim words As String = " boolean byte char double float int long object short string list map uint ulong "
     Return words.Contains(" " & Value & " ")
 End Sub
 
