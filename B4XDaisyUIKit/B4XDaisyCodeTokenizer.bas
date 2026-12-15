@@ -12,6 +12,7 @@ Sub Class_Globals
     Private mBlockComment As Boolean
     Private mTemplateString As Boolean
     Private mTripleQuote As String
+    Private mHtmlComment As Boolean
 End Sub
 
 Public Sub Initialize
@@ -22,6 +23,7 @@ Public Sub Reset
     mBlockComment = False
     mTemplateString = False
     mTripleQuote = ""
+    mHtmlComment = False
 End Sub
 
 Public Sub Tokenize(Source As String, Language As String) As List
@@ -47,7 +49,18 @@ Private Sub TokenizeLine(Line As String, Language As String) As List
         Dim kind As String = "plain"
         Dim value As String = ""
 
-        If mBlockComment Then
+        If mHtmlComment Then
+            Dim htmlEnd As Int = Line.IndexOf2("-->", i)
+            If htmlEnd = -1 Then
+                value = Line.SubString(i)
+                i = Line.Length
+            Else
+                value = Line.SubString2(i, htmlEnd + 3)
+                i = htmlEnd + 3
+                mHtmlComment = False
+            End If
+            kind = "comment"
+        Else If mBlockComment Then
             Dim closeAt As Int = Line.IndexOf2("*/", i)
             If closeAt = -1 Then
                 value = Line.SubString(i)
@@ -83,6 +96,17 @@ Private Sub TokenizeLine(Line As String, Language As String) As List
         Else If IsLineCommentStart(Line, i, lang) Then
             value = Line.SubString(i)
             i = Line.Length
+            kind = "comment"
+        Else If (lang = "html" Or lang = "xml" Or lang = "svg") And i + 4 <= Line.Length And Line.SubString2(i, i + 4) = "<!--" Then
+            Dim htmlEnd As Int = Line.IndexOf2("-->", i + 4)
+            If htmlEnd = -1 Then
+                value = Line.SubString(i)
+                i = Line.Length
+                mHtmlComment = True
+            Else
+                value = Line.SubString2(i, htmlEnd + 3)
+                i = htmlEnd + 3
+            End If
             kind = "comment"
         Else If ch = "/" And i + 1 < Line.Length And Line.SubString2(i, i + 2) = "/*" Then
             Dim endAt As Int = Line.IndexOf2("*/", i + 2)
@@ -148,6 +172,7 @@ Private Sub TokenizeLine(Line As String, Language As String) As List
         Else
             value = ch
             i = i + 1
+            If ch = Chr(9) Then value = "    "
             If "()[]{}.,:;".Contains(ch) Then
                 kind = "punctuation"
             Else If "+-*/%=!<>&|^~?".Contains(ch) Then
