@@ -38,12 +38,12 @@ Private Sub RenderExamples
     js.AddToParent(pnlHost, pad, y, w, 230dip)
     js.Language = "javascript"
     js.Theme = "dracula"
-    js.Code = $"function greet(name) {
-    const message = "Hello, " + name;
-    // Say hello
-    console.log(message);
-    return message;
-}"$
+    js.Code = "function greet(name) {" & CRLF & _
+        "    const message = " & Chr(34) & "Hello, " & Chr(34) & " + name;" & CRLF & _
+        "    // Say hello" & CRLF & _
+        "    console.log(message);" & CRLF & _
+        "    return message;" & CRLF & _
+        "}"
     y = y + 250dip
 
     y = pageScroll.AddSectionTitle("B4X · Monokai", y, False)
@@ -52,13 +52,12 @@ Private Sub RenderExamples
     bx.AddToParent(pnlHost, pad, y, w, 250dip)
     bx.Language = "b4x"
     bx.Theme = "monokai"
-    bx.Code = $"Sub Process_Globals
-    Private fx As JFX
-End Sub
-
-Sub AppStart (Form1 As Form, Args() As String)
-    Log("Hello from B4X")
-End Sub"$
+    bx.Code = "Sub Process_Globals" & CRLF & _
+        "    Private fx As JFX" & CRLF & _
+        "End Sub" & CRLF & CRLF & _
+        "Sub AppStart (Form1 As Form, Args() As String)" & CRLF & _
+        "    Log(" & Chr(34) & "Hello from B4X" & Chr(34) & ")" & CRLF & _
+        "End Sub"
     y = y + 270dip
 
     y = pageScroll.AddSectionTitle("JSON · Light", y, False)
@@ -67,27 +66,18 @@ End Sub"$
     json.AddToParent(pnlHost, pad, y, w, 190dip)
     json.Language = "json"
     json.Theme = "light"
-    json.Code = $"{
-    "name": "B4XDaisyCodeView",
-    "native": true,
-    "webview": false,
-    "languages": ["b4x", "javascript", "json"]
-}"$
+    json.Code = "{" & CRLF & _
+        "    " & Chr(34) & "name" & Chr(34) & ": " & Chr(34) & "B4XDaisyCodeView" & Chr(34) & "," & CRLF & _
+        "    " & Chr(34) & "native" & Chr(34) & ": true," & CRLF & _
+        "    " & Chr(34) & "webview" & Chr(34) & ": false," & CRLF & _
+        "    " & Chr(34) & "languages" & Chr(34) & ": [" & Chr(34) & "b4x" & Chr(34) & ", " & Chr(34) & "javascript" & Chr(34) & ", " & Chr(34) & "json" & Chr(34) & "]" & CRLF & _
+        "}"
     y = y + 210dip
 
-    y = pageScroll.AddSectionTitle("Controls", y, False)
-    Dim btn As B4XDaisyButton
-    btn.Initialize(Me, "controls")
-    btn.AddToParent(pnlHost, pad, y, 120dip, 40dip)
-    btn.Text = "Highlight line 3"
-    btn.Variant = "primary"
-    y = y + 52dip
 
     pnlHost.Height = y + pad
 End Sub
 
-Private Sub controls_Click(Tag As Object)
-End Sub
 
 Private Sub B4XPage_Resize(Width As Int, Height As Int)
     If pageScroll.IsInitialized Then
