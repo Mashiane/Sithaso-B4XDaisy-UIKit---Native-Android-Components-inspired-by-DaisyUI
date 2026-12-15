@@ -42,7 +42,7 @@ This cleanup is important because the registry is process-wide and holds object 
 
 ## Composite components
 
-A composite component should refresh its own visual state in `UpdateTheme`. Theme-aware children that are registered and present in the page view tree are refreshed by the traversal. Do not call each child's `UpdateTheme` again from the parent unless the child is detached from that tree. The dropdown is a special case because its menu is detached while closed.
+A composite component should refresh its own visual state in `UpdateTheme`. Theme-aware children that are registered and present in the page view tree are refreshed by the traversal. Do not call each child's `UpdateTheme` again from the parent unless the child is detached from that tree. The registry deduplicates updates during a page-theme pass. Dropdown uses `UpdateThemeComponent` for its menu whether attached or detached; the per-pass guard prevents a second refresh if the menu is also reached by traversal.
 
 ## Tag compatibility boundary
 
