@@ -16,6 +16,7 @@ Sub Process_Globals
 	' Component references are tracked separately from B4XView.Tag.
 	Private ThemeComponents As List
 	Private ThemeUpdatedViews As List
+	Private IsApplyingTheme As Boolean = False
 	'
 	Public FLEX_DEBUG As Boolean = False
     Public FLEX_SPACE_UNIT_DIP As Float = 4
@@ -4649,9 +4650,12 @@ Public Sub ApplyThemeToPage(sThemeName As String, vRootView As B4XView)
     Else
         ThemeUpdatedViews.Clear
     End If
+    IsApplyingTheme = True
 
     ' 2. Cascade the update to all views on the page
     UpdateThemeRecursive(vRootView)
+
+    IsApplyingTheme = False
     ThemeUpdatedViews.Clear
 End Sub
 
@@ -4724,18 +4728,20 @@ End Sub
 Public Sub UpdateThemeComponent(vView As B4XView)
     If vView.IsInitialized = False Then Return
     If ThemeComponents.IsInitialized = False Then Return
-    If ThemeUpdatedViews.IsInitialized = False Then ThemeUpdatedViews.Initialize
 
-    For Each updatedView As B4XView In ThemeUpdatedViews
-        If updatedView = vView Then Return
-    Next
+    If IsApplyingTheme Then
+        If ThemeUpdatedViews.IsInitialized = False Then ThemeUpdatedViews.Initialize
+        For Each updatedView As B4XView In ThemeUpdatedViews
+            If updatedView = vView Then Return
+        Next
+    End If
 
     For i = 0 To ThemeComponents.Size - 1
         Dim entry As Map = ThemeComponents.Get(i)
         Dim registeredView As B4XView = entry.Get("View")
         If registeredView = vView Then
             ' Mark before invoking user code to protect against re-entrant refreshes.
-            ThemeUpdatedViews.Add(vView)
+            If IsApplyingTheme Then ThemeUpdatedViews.Add(vView)
             Dim component As Object = entry.Get("Component")
             If component <> Null And xui.SubExists(component, "UpdateTheme", 0) Then
                 Try
