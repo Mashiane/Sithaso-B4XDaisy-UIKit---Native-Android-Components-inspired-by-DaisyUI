@@ -367,6 +367,7 @@ End Sub
 ' Strict alternative to SetActiveTheme. Returns False and leaves the active
 ' theme unchanged when the requested theme is unknown or fails validation.
 Public Sub TrySetActiveTheme(sThemeName As String) As Boolean
+	If sThemeName = Null Or sThemeName.Trim.Length = 0 Then Return False
 	EnsureThemeInitialized
 	Dim key As String = NormalizeThemeName(sThemeName)
 	If Themes.ContainsKey(key) = False Then Return False
@@ -404,6 +405,7 @@ End Sub
 ' Registers a complete theme only when its required semantic colour tokens
 ' are present and contain numeric ARGB values.
 Public Sub TryRegisterTheme(sThemeName As String, mTokens As Map) As Boolean
+	If sThemeName = Null Or sThemeName.Trim.Length = 0 Then Return False
 	Dim validation As Map = ValidateTheme(mTokens)
 	If validation.Get("Valid") = False Then Return False
 	RegisterTheme(sThemeName, mTokens)
@@ -445,19 +447,16 @@ Public Sub ValidateTheme(mTokens As Map) As Map
 
 	For Each token As String In required
 		Dim key As String = NormalizeTokenKey(token)
-		Dim value As Object
-		If mTokens.ContainsKey(key) Then
-			value = mTokens.Get(key)
-		Else If mTokens.ContainsKey(token.SubString(2)) Then
-			value = mTokens.Get(token.SubString(2))
-		Else
+		Dim actualKey As Object = FindThemeTokenKey(mTokens, key)
+		If actualKey = Null Then
 			missing.Add(key)
-			Continue
-		End If
-		If value Is Int Or value Is Float Or value Is Double Then
-			' Numeric ARGB token accepted.
 		Else
-			invalid.Add(key)
+			Dim value As Object = mTokens.Get(actualKey)
+			If value Is Int Or value Is Float Or value Is Double Then
+				' Numeric ARGB token accepted.
+			Else
+				invalid.Add(key)
+			End If
 		End If
 	Next
 
@@ -466,8 +465,7 @@ Public Sub ValidateTheme(mTokens As Map) As Map
 		"--size-selector", "--size-field", "--spacing", "--border", _
 		"--depth", "--noise")
 	For Each token As String In optionalTokens
-		Dim shortKey As String = token.SubString(2)
-		If mTokens.ContainsKey(token) = False And mTokens.ContainsKey(shortKey) = False Then
+		If FindThemeTokenKey(mTokens, token) = Null Then
 			warnings.Add("Optional token not supplied: " & token)
 		End If
 	Next
@@ -931,6 +929,16 @@ Private Sub NormalizeTokenKey(sToken As String) As String
 	Dim s As String = sToken.Trim
 	If s.StartsWith("--") = False Then s = "--" & s
 	Return s.ToLowerCase
+End Sub
+
+' Finds a theme token key without depending on the caller's prefix or casing.
+Private Sub FindThemeTokenKey(mTokens As Map, sToken As String) As Object
+	If mTokens.IsInitialized = False Then Return Null
+	Dim wanted As String = NormalizeTokenKey(sToken)
+	For Each mk As Object In mTokens.Keys
+		If NormalizeTokenKey(mk) = wanted Then Return mk
+	Next
+	Return Null
 End Sub
 
 Private Sub ParseThemeLengthToDip(sValue As String, fDefaultDipValue As Float) As Float
