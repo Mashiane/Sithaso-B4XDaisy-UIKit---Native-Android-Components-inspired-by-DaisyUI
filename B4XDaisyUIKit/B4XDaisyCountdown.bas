@@ -101,9 +101,8 @@ End Sub
 #Region Public API
 Public Sub UpdateTheme
     If mBase.IsInitialized = False Then Return
-    For Each itm As B4XDaisyCountdownItem In mItems
-        itm.UpdateTheme
-    Next
+    ' CountdownItem instances are registered independently and are visited
+    ' by the page traversal. Refresh only this component to avoid double updates.
     Refresh
 End Sub
 
