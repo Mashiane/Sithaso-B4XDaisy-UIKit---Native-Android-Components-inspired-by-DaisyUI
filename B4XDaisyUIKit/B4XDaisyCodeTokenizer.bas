@@ -213,8 +213,11 @@ Private Sub TokenizeLine(Line As String, Language As String) As List
 End Sub
 
 Private Sub IsB4XDirectiveStart(Line As String, Position As Int) As Boolean
+    If Position = 0 Then Return True
+    Dim p As Int
+    Dim ch As String
     For p = 0 To Position - 1
-        Dim ch As String = Line.SubString2(p, p + 1)
+        ch = Line.SubString2(p, p + 1)
         If ch <> " " And ch <> Chr(9) Then Return False
     Next
     Return True
