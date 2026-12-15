@@ -88,6 +88,8 @@ Current B4X-specific lexical handling includes:
 - Boolean/null-like literals and `Me` classified separately from ordinary keywords.
 - Built-in B4X types such as `String`, `Int`, `Long`, `Double`, `Boolean`, `Object`, `List`, and `Map`; the B4R unsigned types `UInt` and `ULong` are also recognised.
 - User-defined type names classified as types when they follow `As`, `New`, or `Type`.
+- A `Type Name (...)` declaration registers `Name` in a tokenizer-local symbol map. Later references to that type name are classified as types, including variable declarations, method parameters and typed `For Each` iterators.
+- The symbol map is reset for each complete `Tokenize` call. It is file-local and lexical: it does not resolve types declared in other modules, referenced libraries, conditional compilation branches, or scopes.
 - C-style block comments are not applied to B4X-family source.
 - B4X smart strings beginning with `$` followed by a double quote and ending with a double quote followed by `$` are recognised as string literals, including multiline bodies. The complete smart string is currently one string token; interpolation expressions inside `${...}` are not separately tokenized.
 - Standard B4X quoted strings support doubled quote characters.
@@ -105,7 +107,7 @@ The tokenizer should be checked against examples containing:
 
 - `Sub ... End Sub`, `If ... Else If ... End If`, `For Each ... Next`, `Select Case`, and `Try ... Catch ... End Try`.
 - `Dim` declarations using built-in and user-defined types.
-- `Type` declarations and `New` expressions.
+- `Type` declarations, later references to those custom types, and `New` expressions.
 - Apostrophe comments after code and apostrophes inside string literals.
 - Multiline smart strings, embedded quotes and interpolation placeholders.
 - `#If`, `#Else If`, `#Else`, `#End If`, `#Region`, and `#End Region`.
