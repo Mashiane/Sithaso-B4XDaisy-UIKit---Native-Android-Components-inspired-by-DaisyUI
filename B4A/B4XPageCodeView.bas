@@ -60,6 +60,26 @@ Private Sub RenderExamples
         "End Sub"
     y = y + 270dip
 
+    y = pageScroll.AddSectionTitle("B4X · Lexical regression sample", y, False)
+    Dim bxLex As B4XDaisyCodeView
+    bxLex.Initialize(Me, "bxLex")
+    bxLex.AddToParent(pnlHost, pad, y, w, 280dip)
+    bxLex.Language = "b4x"
+    bxLex.Theme = "daisyui"
+    bxLex.Code = "Sub LexicalExamples" & CRLF & _
+        "    Dim user As String = $" & Chr(34) & "Hello ${Name}" & Chr(34) & "$" & CRLF & _
+        "    Dim query As String = $" & Chr(34) & CRLF & _
+        "SELECT * FROM users" & CRLF & _
+        "WHERE id >= 10" & CRLF & _
+        Chr(34) & "$" & CRLF & _
+        "    Dim ratio As Double = 1.25E-3" & CRLF & _
+        "    Dim mask As Int = 0xFF00FF00" & CRLF & _
+        "    If ratio > 0 And mask <> 0 Then" & CRLF & _
+        "        Log(NumberFormat(ratio, 1, 4))" & CRLF & _
+        "    End If" & CRLF & _
+        "End Sub"
+    y = y + 300dip
+
     y = pageScroll.AddSectionTitle("JSON · DaisyUI active theme", y, False)
     Dim json As B4XDaisyCodeView
     json.Initialize(Me, "json")
