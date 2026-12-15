@@ -93,6 +93,10 @@ Private Sub TokenizeLine(Line As String, Language As String) As List
                 mTripleQuote = ""
             End If
             kind = "string"
+        Else If (lang = "b4x" Or lang = "basic") And ch = "#" Then
+            value = Line.SubString(i)
+            i = Line.Length
+            kind = "keyword"
         Else If IsLineCommentStart(Line, i, lang) Then
             value = Line.SubString(i)
             i = Line.Length
