@@ -96,6 +96,7 @@ End Sub
 
 Public Sub DesignerCreateView (oBase As Object, lblLbl As Label, mProps As Map)
 	mBase = oBase
+	B4XDaisyVariants.RegisterThemeComponent(mBase, Me)
 	mBase.Tag = Me
 	mBase.Color = xui.Color_Transparent
 	IsAttached = True
@@ -143,6 +144,12 @@ Private Sub BuildRuntimeProps(iWidth As Int, iHeight As Int) As Map
 	props.Put("Clickable", mClickable)
 	props.Put("Color", mColorOverride)
 	Return props
+End Sub
+
+Public Sub UpdateTheme
+	If mBase.IsInitialized = False Then Return
+	' Rebuild the spinner/dots/ring visuals using the active semantic palette.
+	Base_Resize(mBase.Width, mBase.Height)
 End Sub
 
 Public Sub Base_Resize (dWidth As Double, dHeight As Double)
