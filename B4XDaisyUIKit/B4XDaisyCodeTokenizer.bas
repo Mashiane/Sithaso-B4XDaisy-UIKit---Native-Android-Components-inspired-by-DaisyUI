@@ -143,7 +143,11 @@ Private Sub TokenizeLine(Line As String, Language As String) As List
                 Else If qch = "\" Then
                     escaped = True
                 Else If qch = quote Then
-                    Exit
+                    If (lang = "b4x" Or lang = "basic" Or lang = "vb") And quote = Chr(34) And i < Line.Length And Line.SubString2(i, i + 1) = quote Then
+                        i = i + 1
+                    Else
+                        Exit
+                    End If
                 End If
             Loop
             value = Line.SubString2(start, i)
@@ -190,7 +194,8 @@ Private Sub IsLineCommentStart(Line As String, Position As Int, Language As Stri
     If (Language = "b4x" Or Language = "basic" Or Language = "vb" Or Language = "vba") And rest.StartsWith("'") Then Return True
     If (Language = "python" Or Language = "py" Or Language = "bash" Or Language = "sh" Or Language = "ruby" Or Language = "yaml" Or Language = "yml" Or Language = "r") And rest.StartsWith("#") Then Return True
     If (Language = "sql" Or Language = "lua" Or Language = "haskell") And rest.StartsWith("--") Then Return True
-    If rest.StartsWith("//") Then Return True
+    If (Language = "javascript" Or Language = "js" Or Language = "typescript" Or Language = "ts" Or Language = "java" Or Language = "kotlin" Or Language = "kt" Or Language = "c" Or Language = "cpp" Or Language = "csharp" Or Language = "cs" Or Language = "go" Or Language = "rust" Or Language = "swift" Or Language = "dart" Or Language = "php") And rest.StartsWith("//") Then Return True
+    If Language = "php" And rest.StartsWith("#") Then Return True
     Return False
 End Sub
 
@@ -208,7 +213,7 @@ Private Sub ClassifyWord(Value As String, Line As String, NextIndex As Int, Lang
 End Sub
 
 Private Sub IsKeyword(Value As String, Language As String) As Boolean
-    Dim common As String = " if else for while do switch case break continue return throw try catch finally new class extends implements interface enum import package public private protected static final void null true false this super const let var function async await yield typeof instanceof in of export default from as get set return lambda "
+    Dim common As String = " if else for while do switch case break continue return throw try catch finally new class extends implements interface enum import package public private protected static final void null true false this super const let var function async await yield typeof instanceof in of export default from as get set return lambda fun val object companion override suspend data sealed when is lateinit internal abstract open inline reified operator infix where vararg delegate by init constructor throws transient volatile synchronized native assert extends implements namespace using virtual ref out params readonly dynamic echo print include require trait use public private protected static final function foreach endforeach endif endfor endwhile endclass endfunction "
     Dim b4x As String = " sub end if then else elseif for each in next do loop while until select case dim as public private protected static type class module process globals class_globals appstart pagestart initialize create raise try catch finally return exit continue callsub callsubdelayed sleep wait resumable subs "
     Dim python As String = " def class return if elif else for while break continue pass lambda yield with as import from try except finally raise global nonlocal and or not is in async await self none true false "
     Dim sql As String = " select from where join inner left right outer on as insert into values update set delete create alter drop table index primary key foreign references null not and or like between group by order having limit offset distinct count sum avg min max case when then else end union all exists "
