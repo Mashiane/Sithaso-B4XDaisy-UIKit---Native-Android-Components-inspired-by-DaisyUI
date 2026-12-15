@@ -13,6 +13,8 @@ Sub Process_Globals
 	Public Const FLATPICKR_UNIX_PLACEHOLDER As String = "__fp_unix__"
 	Private Themes As Map
 	Private ActiveThemeName As String = "light"
+	' Component references are tracked separately from B4XView.Tag.
+	Private ThemeComponents As List
 	'
 	Public FLEX_DEBUG As Boolean = False
     Public FLEX_SPACE_UNIT_DIP As Float = 4
@@ -4643,22 +4645,72 @@ Public Sub ApplyThemeToPage(sThemeName As String, vRootView As B4XView)
     UpdateThemeRecursive(vRootView)
 End Sub
 
+' Registers a theme-aware component without occupying or inspecting View.Tag.
+' Call this from the component's DesignerCreateView after mBase is assigned.
+Public Sub RegisterThemeComponent(vView As B4XView, oComponent As Object) As Boolean
+    If vView.IsInitialized = False Or oComponent = Null Then Return False
+    If xui.SubExists(oComponent, "UpdateTheme", 0) = False Then Return False
+    If ThemeComponents.IsInitialized = False Then ThemeComponents.Initialize
+
+    ' Re-registration of the same view updates the instance rather than adding duplicates.
+    For i = 0 To ThemeComponents.Size - 1
+        Dim entry As Map = ThemeComponents.Get(i)
+        If entry.Get("View") = vView Then
+            entry.Put("Component", oComponent)
+            Return True
+        End If
+    Next
+
+    ThemeComponents.Add(CreateMap("View": vView, "Component": oComponent))
+    Return True
+End Sub
+
+' Removes one component from the registry. Call before permanently removing a
+' component view when it is not being removed as part of an entire page.
+Public Sub UnregisterThemeComponent(vView As B4XView)
+    If ThemeComponents.IsInitialized = False Or vView.IsInitialized = False Then Return
+    For i = ThemeComponents.Size - 1 To 0 Step -1
+        Dim entry As Map = ThemeComponents.Get(i)
+        If entry.Get("View") = vView Then ThemeComponents.RemoveAt(i)
+    Next
+End Sub
+
+' Removes all registered components contained in a page/root before that page
+' is discarded. This prevents the process-wide registry retaining old pages.
+Public Sub UnregisterThemePage(vRootView As B4XView)
+    If vRootView.IsInitialized = False Then Return
+    UnregisterThemeTree(vRootView)
+End Sub
+
+Private Sub UnregisterThemeTree(vCurrent As B4XView)
+    If vCurrent.IsInitialized = False Then Return
+    UnregisterThemeComponent(vCurrent)
+    For i = vCurrent.NumberOfViews - 1 To 0 Step -1
+        Dim v As B4XView = vCurrent.GetView(i)
+        UnregisterThemeTree(v)
+    Next
+End Sub
+
 Private Sub UpdateThemeRecursive(vCurrent As B4XView)
     If vCurrent.IsInitialized = False Then Return
 
-    ' Process the supplied root as well as its descendants. This also allows
-    ' callers to pass a component's own mBase instead of only a page container.
-    If vCurrent.Tag <> Null Then
-        If xui.SubExists(vCurrent.Tag, "UpdateTheme", 0) Then
-            CallSub(vCurrent.Tag, "UpdateTheme")
-        End If
+    ' Look up the component by its view reference; View.Tag remains application-owned.
+    If ThemeComponents.IsInitialized Then
+        For i = 0 To ThemeComponents.Size - 1
+            Dim entry As Map = ThemeComponents.Get(i)
+            If entry.Get("View") = vCurrent Then
+                Dim component As Object = entry.Get("Component")
+                If component <> Null And xui.SubExists(component, "UpdateTheme", 0) Then
+                    CallSub(component, "UpdateTheme")
+                End If
+                Exit
+            End If
+        Next
     End If
 
     For i = 0 To vCurrent.NumberOfViews - 1
         Dim v As B4XView = vCurrent.GetView(i)
-        If v.NumberOfViews > 0 Or v.Tag <> Null Then
-            UpdateThemeRecursive(v)
-        End If
+        UpdateThemeRecursive(v)
     Next
 End Sub
 
