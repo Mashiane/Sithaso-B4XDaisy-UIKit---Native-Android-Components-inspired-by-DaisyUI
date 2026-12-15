@@ -973,6 +973,14 @@ Public Sub UpdateTheme
     Refresh
 End Sub
 
+' Called by the theme registry when this dropdown is removed with its page.
+' Its menu is detached while closed, so it is not reachable from the page root.
+Public Sub OnThemeUnregister
+    If mMenu.IsInitialized = False Then Return
+    Dim menuView As B4XView = mMenu.View
+    If menuView.IsInitialized Then B4XDaisyVariants.UnregisterThemePage(menuView)
+End Sub
+
 Public Sub GetComputedHeight As Int
 	If mBase.IsInitialized = False Then Return 0
 	Return mBase.Height
