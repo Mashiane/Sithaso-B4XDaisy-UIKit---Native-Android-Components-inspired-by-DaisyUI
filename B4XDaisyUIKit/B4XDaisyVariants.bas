@@ -4668,10 +4668,18 @@ End Sub
 ' Removes one component from the registry. Call before permanently removing a
 ' component view when it is not being removed as part of an entire page.
 Public Sub UnregisterThemeComponent(vView As B4XView)
-    If ThemeComponents.IsInitialized = False Or vView.IsInitialized = False Then Return
+    If ThemeComponents.IsInitialized = False Then Return
+    If vView.IsInitialized = False Then Return
     For i = ThemeComponents.Size - 1 To 0 Step -1
         Dim entry As Map = ThemeComponents.Get(i)
-        If entry.Get("View") = vView Then ThemeComponents.RemoveAt(i)
+        If entry.Get("View") = vView Then
+            Dim component As Object = entry.Get("Component")
+            ' Optional hook for composites that own detached theme-aware children.
+            If component <> Null And xui.SubExists(component, "OnThemeUnregister", 0) Then
+                CallSub(component, "OnThemeUnregister")
+            End If
+            ThemeComponents.RemoveAt(i)
+        End If
     Next
 End Sub
 
