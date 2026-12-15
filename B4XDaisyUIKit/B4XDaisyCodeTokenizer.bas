@@ -93,7 +93,7 @@ Private Sub TokenizeLine(Line As String, Language As String) As List
                 mTripleQuote = ""
             End If
             kind = "string"
-        Else If (lang = "b4x" Or lang = "basic") And ch = "#" Then
+        Else If IsB4XLanguage(lang) And ch = "#" Then
             value = Line.SubString(i)
             i = Line.Length
             kind = "keyword"
@@ -112,7 +112,7 @@ Private Sub TokenizeLine(Line As String, Language As String) As List
                 i = htmlEnd + 3
             End If
             kind = "comment"
-        Else If ch = "/" And i + 1 < Line.Length And Line.SubString2(i, i + 2) = "/*" Then
+        Else If IsBlockCommentLanguage(lang) And ch = "/" And i + 1 < Line.Length And Line.SubString2(i, i + 2) = "/*" Then
             Dim endAt As Int = Line.IndexOf2("*/", i + 2)
             If endAt = -1 Then
                 value = Line.SubString(i)
@@ -176,7 +176,7 @@ Private Sub TokenizeLine(Line As String, Language As String) As List
                 i = i + 1
             Loop
             value = Line.SubString2(start, i)
-            kind = ClassifyWord(value, Line, i, lang)
+            kind = ClassifyWord(value, Line, start, i, lang)
         Else
             value = ch
             i = i + 1
@@ -195,7 +195,7 @@ End Sub
 
 Private Sub IsLineCommentStart(Line As String, Position As Int, Language As String) As Boolean
     Dim rest As String = Line.SubString(Position)
-    If (Language = "b4x" Or Language = "basic" Or Language = "vb" Or Language = "vba") And rest.StartsWith("'") Then Return True
+    If IsB4XLanguage(Language) And rest.StartsWith("'") Then Return True
     If (Language = "python" Or Language = "py" Or Language = "bash" Or Language = "sh" Or Language = "ruby" Or Language = "yaml" Or Language = "yml" Or Language = "r") And rest.StartsWith("#") Then Return True
     If (Language = "sql" Or Language = "lua" Or Language = "haskell") And rest.StartsWith("--") Then Return True
     If (Language = "javascript" Or Language = "js" Or Language = "typescript" Or Language = "ts" Or Language = "java" Or Language = "kotlin" Or Language = "kt" Or Language = "c" Or Language = "cpp" Or Language = "csharp" Or Language = "cs" Or Language = "go" Or Language = "rust" Or Language = "swift" Or Language = "dart" Or Language = "php") And rest.StartsWith("//") Then Return True
@@ -203,28 +203,74 @@ Private Sub IsLineCommentStart(Line As String, Position As Int, Language As Stri
     Return False
 End Sub
 
-Private Sub ClassifyWord(Value As String, Line As String, NextIndex As Int, Language As String) As String
+Private Sub IsB4XLanguage(Language As String) As Boolean
+    Select Case Language.ToLowerCase
+        Case "b4x", "b4a", "b4i", "b4j", "b4r", "basic", "vb", "vba"
+            Return True
+    End Select
+    Return False
+End Sub
+
+Private Sub IsBlockCommentLanguage(Language As String) As Boolean
+    Select Case Language.ToLowerCase
+        Case "javascript", "js", "typescript", "ts", "java", "kotlin", "kt", "c", "cpp", "csharp", "cs", "go", "rust", "swift", "dart", "php", "css", "sql"
+            Return True
+    End Select
+    Return False
+End Sub
+
+Private Sub ClassifyWord(Value As String, Line As String, StartIndex As Int, NextIndex As Int, Language As String) As String
     Dim lower As String = Value.ToLowerCase
-    If IsKeyword(lower, Language) Then Return "keyword"
-    If IsConstant(lower) Then Return "constant"
+    If IsB4XLanguage(Language) Then
+        If IsB4XKeyword(lower) Then Return "keyword"
+        If IsB4XType(lower) Then Return "type"
+        Dim previous As String = GetPreviousWord(Line, StartIndex).ToLowerCase
+        If previous = "as" Or previous = "new" Or previous = "type" Then Return "type"
+        If IsConstant(lower) Then Return "constant"
+    Else
+        If IsKeyword(lower, Language) Then Return "keyword"
+        If IsConstant(lower) Then Return "constant"
+    End If
+
     Dim p As Int = NextIndex
     Do While p < Line.Length And (Line.SubString2(p, p + 1) = " " Or Line.SubString2(p, p + 1) = Chr(9))
         p = p + 1
     Loop
     If p < Line.Length And Line.SubString2(p, p + 1) = "(" Then Return "function"
-    If Value.Length > 0 And Value.SubString2(0, 1) >= "A" And Value.SubString2(0, 1) <= "Z" Then Return "type"
+    If IsB4XLanguage(Language) = False And Value.Length > 0 And Value.SubString2(0, 1) >= "A" And Value.SubString2(0, 1) <= "Z" Then Return "type"
     Return "plain"
 End Sub
 
+Private Sub GetPreviousWord(Line As String, StartIndex As Int) As String
+    Dim p As Int = StartIndex - 1
+    Do While p >= 0 And (Line.SubString2(p, p + 1) = " " Or Line.SubString2(p, p + 1) = Chr(9))
+        p = p - 1
+    Loop
+    Dim finish As Int = p + 1
+    Do While p >= 0
+        Dim ch As String = Line.SubString2(p, p + 1)
+        If IsIdentifierPart(ch) = False Then Exit
+        p = p - 1
+    Loop
+    Return Line.SubString2(p + 1, finish)
+End Sub
+
+Private Sub IsB4XKeyword(Value As String) As Boolean
+    Dim words As String = " array as catch continue dim do each else elseif end exit false for if in is loop me next not nothing null private public raiseevent return select sleep step sub then to true try type until wait while "
+    Return words.Contains(" " & Value & " ")
+End Sub
+
+Private Sub IsB4XType(Value As String) As Boolean
+    Dim words As String = " boolean byte char double float int long object short string list map "
+    Return words.Contains(" " & Value & " ")
+End Sub
+
 Private Sub IsKeyword(Value As String, Language As String) As Boolean
-    Dim common As String = " if else for while do switch case break continue return throw try catch finally new class extends implements interface enum import package public private protected static final void null true false this super const let var function async await yield typeof instanceof in of export default from as get set return lambda fun val object companion override suspend data sealed when is lateinit internal abstract open inline reified operator infix where vararg delegate by init constructor throws transient volatile synchronized native assert extends implements namespace using virtual ref out params readonly dynamic echo print include require trait use public private protected static final function foreach endforeach endif endfor endwhile endclass endfunction "
-    Dim b4x As String = " sub end if then else elseif for each in next do loop while until select case dim as public private protected static type class module process globals class_globals appstart pagestart initialize create raise try catch finally return exit continue callsub callsubdelayed sleep wait resumable subs "
+    Dim common As String = " if else for while do switch case break continue return throw try catch finally new class extends implements interface enum import package public private protected static final void null true false this super const let var function async await yield typeof instanceof in of export default from as get set lambda fun val object companion override suspend data sealed when lateinit internal abstract open inline reified operator infix where vararg delegate by init constructor throws transient volatile synchronized native assert namespace using virtual ref out params readonly dynamic echo print include require trait use foreach endforeach endif endfor endwhile endclass endfunction "
     Dim python As String = " def class return if elif else for while break continue pass lambda yield with as import from try except finally raise global nonlocal and or not is in async await self none true false "
     Dim sql As String = " select from where join inner left right outer on as insert into values update set delete create alter drop table index primary key foreign references null not and or like between group by order having limit offset distinct count sum avg min max case when then else end union all exists "
     Dim json As String = " true false null "
     Select Case Language
-        Case "b4x", "basic", "vb", "vba"
-            Return b4x.Contains(" " & Value & " ")
         Case "python", "py"
             Return python.Contains(" " & Value & " ")
         Case "sql"
