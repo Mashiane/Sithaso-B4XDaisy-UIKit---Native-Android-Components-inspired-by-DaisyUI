@@ -37,7 +37,7 @@ Sub Class_Globals
     Private mLineHeight As Int = 22
     Private mVisible As Boolean = True
     Private mHighlightLine As Int = -1
-    Private mTypeface As Typeface = Typeface.MONOSPACE
+    Private mTypeface As Typeface
 
     Private mSurface As B4XView
     Private mHeader As B4XView
@@ -90,6 +90,7 @@ Public Sub Initialize(Callback As Object, EventName As String)
     mBase = xui.CreatePanel("")
     mBase.SetLayoutAnimated(0, 0, 0, 300dip, 220dip)
     mBase.Color = xui.Color_Transparent
+    mTypeface = Typeface.MONOSPACE
     mTokenizer.Initialize
     BuildView
 End Sub
@@ -110,6 +111,7 @@ Public Sub DesignerCreateView(Base As Object, Lbl As Label, Props As Map)
     mCode = B4XDaisyVariants.GetPropString(Props, "Code", mCode)
     mVisible = B4XDaisyVariants.GetPropBool(Props, "Visible", mVisible)
 
+    mTypeface = Typeface.MONOSPACE
     mTokenizer.Initialize
     BuildView
     Refresh
