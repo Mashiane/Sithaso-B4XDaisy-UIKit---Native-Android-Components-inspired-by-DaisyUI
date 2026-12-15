@@ -263,6 +263,10 @@ Public Sub Refresh
     mInRefresh = True
     ApplyTheme
     mBase.Visible = mVisible
+    mSurface.SetLayoutAnimated(0, 0, 0, mBase.Width, mBase.Height)
+    mHeader.SetLayoutAnimated(0, 0, 0, mBase.Width, mHeaderHeight)
+    mLanguageLabel.SetLayoutAnimated(0, 62dip, 0, Max(80dip, mBase.Width - 130dip), mHeaderHeight)
+    mCopyButton.SetLayoutAnimated(0, Max(0, mBase.Width - 58dip), 5dip, 48dip, 32dip)
     mHeader.Visible = mShowHeader
     Dim top As Int = IIf(mShowHeader, mHeaderHeight, 0)
     Dim hostHeight As Int = Max(1dip, mBase.Height - top)
