@@ -326,7 +326,8 @@ Private Sub DrawCode
             Dim numberBaseline As Float = lineTop + (mLineHeight - numberBounds.Height) / 2 + numberBaselineOffset
             mCanvas.DrawText((i + 1).As(String), mGutterWidth - 9dip, numberBaseline, mLineNumberFont, cGutterText, "RIGHT")
         End If
-        DrawTokenLine(mTokenLines.Get(i), mPadding + mGutterWidth, baseline)
+        Dim lineTokens As List = mTokenLines.Get(i)
+        DrawTokenLine(lineTokens, mPadding + mGutterWidth, baseline)
     Next
     mCanvas.Invalidate
 End Sub
