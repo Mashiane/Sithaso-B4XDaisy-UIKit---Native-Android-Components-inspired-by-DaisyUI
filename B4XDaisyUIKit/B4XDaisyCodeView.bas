@@ -265,7 +265,7 @@ Private Sub DrawCode
     mGutterWidth = IIf(mShowLineNumbers, Max(38dip, (gutterDigits + 2) * 9dip), 0)
     Dim maxTextWidth As Float = 0
     For Each line As String In mCodeLines
-        Dim bounds As B4XRect = mCanvas.MeasureText(line, mCodeFont)
+        Dim bounds As B4XRect = mCanvas.MeasureText(ExpandTabs(line), mCodeFont)
         maxTextWidth = Max(maxTextWidth, bounds.Width)
     Next
 
@@ -311,6 +311,10 @@ Private Sub DrawCode
         DrawTokenLine(mTokenLines.Get(i), mPadding + mGutterWidth, baseline)
     Next
     mCanvas.Invalidate
+End Sub
+
+Private Sub ExpandTabs(Value As String) As String
+    Return Value.Replace(Chr(9), "    ")
 End Sub
 
 Private Sub DrawTokenLine(Tokens As List, StartX As Float, Baseline As Float)
