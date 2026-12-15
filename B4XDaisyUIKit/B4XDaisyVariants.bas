@@ -4712,7 +4712,7 @@ End Sub
 Private Sub UpdateThemeRecursive(vCurrent As B4XView)
     If vCurrent.IsInitialized = False Then Return
 
-    ' Look up the component by its view reference; View.Tag remains application-owned.
+    ' Look up the component by its view reference without consulting View.Tag.
     If ThemeComponents.IsInitialized Then
         For i = 0 To ThemeComponents.Size - 1
             Dim entry As Map = ThemeComponents.Get(i)
