@@ -15,6 +15,7 @@ Sub Process_Globals
 	Private ActiveThemeName As String = "light"
 	' Component references are tracked separately from B4XView.Tag.
 	Private ThemeComponents As List
+	Private ThemeUpdatedViews As List
 	'
 	Public FLEX_DEBUG As Boolean = False
     Public FLEX_SPACE_UNIT_DIP As Float = 4
@@ -4640,9 +4641,18 @@ End Sub
 Public Sub ApplyThemeToPage(sThemeName As String, vRootView As B4XView)
     ' 1. Update the global state
     SetActiveTheme(sThemeName)
-    
+
+    ' Track this pass so composite components can refresh detached children
+    ' without causing a second refresh if those children are also in the tree.
+    If ThemeUpdatedViews.IsInitialized = False Then
+        ThemeUpdatedViews.Initialize
+    Else
+        ThemeUpdatedViews.Clear
+    End If
+
     ' 2. Cascade the update to all views on the page
     UpdateThemeRecursive(vRootView)
+    ThemeUpdatedViews.Clear
 End Sub
 
 ' Registers a theme-aware component without occupying or inspecting View.Tag.
@@ -4709,23 +4719,39 @@ Private Sub UnregisterThemeTree(vCurrent As B4XView)
     Next
 End Sub
 
+' Updates a registered component once per ApplyThemeToPage pass. Composite
+' components can use this for children that are temporarily detached from the tree.
+Public Sub UpdateThemeComponent(vView As B4XView)
+    If vView.IsInitialized = False Then Return
+    If ThemeComponents.IsInitialized = False Then Return
+    If ThemeUpdatedViews.IsInitialized = False Then ThemeUpdatedViews.Initialize
+
+    For Each updatedView As B4XView In ThemeUpdatedViews
+        If updatedView = vView Then Return
+    Next
+
+    For i = 0 To ThemeComponents.Size - 1
+        Dim entry As Map = ThemeComponents.Get(i)
+        Dim registeredView As B4XView = entry.Get("View")
+        If registeredView = vView Then
+            ' Mark before invoking user code to protect against re-entrant refreshes.
+            ThemeUpdatedViews.Add(vView)
+            Dim component As Object = entry.Get("Component")
+            If component <> Null And xui.SubExists(component, "UpdateTheme", 0) Then
+                Try
+                    CallSub(component, "UpdateTheme")
+                Catch
+                    If B4XDaisyApp.DebugLogs Then Log("B4XDaisyVariants.UpdateThemeComponent: " & LastException.Message)
+                End Try
+            End If
+            Return
+        End If
+    Next
+End Sub
+
 Private Sub UpdateThemeRecursive(vCurrent As B4XView)
     If vCurrent.IsInitialized = False Then Return
-
-    ' Look up the component by its view reference without consulting View.Tag.
-    If ThemeComponents.IsInitialized Then
-        For i = 0 To ThemeComponents.Size - 1
-            Dim entry As Map = ThemeComponents.Get(i)
-            Dim registeredView As B4XView = entry.Get("View")
-            If registeredView = vCurrent Then
-                Dim component As Object = entry.Get("Component")
-                If component <> Null And xui.SubExists(component, "UpdateTheme", 0) Then
-                    CallSub(component, "UpdateTheme")
-                End If
-                Exit
-            End If
-        Next
-    End If
+    UpdateThemeComponent(vCurrent)
 
     For i = 0 To vCurrent.NumberOfViews - 1
         Dim v As B4XView = vCurrent.GetView(i)
