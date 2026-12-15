@@ -609,3 +609,283 @@ Private Sub RegisterTheme_dark As Int
     End If
     Return 0
 End Sub
+
+Private Sub RegisterTheme_dim As Int
+    Dim tokens As Map
+    tokens.Initialize
+    tokens.Put("--color-base-100", 0xFF2A303C)
+    tokens.Put("--color-base-200", 0xFF242933)
+    tokens.Put("--color-base-300", 0xFF20252E)
+    tokens.Put("--color-base-content", 0xFFB2CCD6)
+    tokens.Put("--color-primary", 0xFF9FE88D)
+    tokens.Put("--color-primary-content", 0xFF091307)
+    tokens.Put("--color-secondary", 0xFFFF7D5D)
+    tokens.Put("--color-secondary-content", 0xFF160503)
+    tokens.Put("--color-accent", 0xFFC792E9)
+    tokens.Put("--color-accent-content", 0xFF0E0813)
+    tokens.Put("--color-neutral", 0xFF1C212B)
+    tokens.Put("--color-neutral-content", 0xFFB2CCD6)
+    tokens.Put("--color-info", 0xFF28EBFF)
+    tokens.Put("--color-info-content", 0xFF011316)
+    tokens.Put("--color-success", 0xFF62EFBD)
+    tokens.Put("--color-success-content", 0xFF03140D)
+    tokens.Put("--color-warning", 0xFFEFD057)
+    tokens.Put("--color-warning-content", 0xFF141003)
+    tokens.Put("--color-error", 0xFFFFAE9B)
+    tokens.Put("--color-error-content", 0xFF160B09)
+    tokens.Put("--color-scheme", "dark")
+    tokens.Put("--radius-selector", "1rem")
+    tokens.Put("--radius-field", "0.5rem")
+    tokens.Put("--radius-box", "1rem")
+    tokens.Put("--size-selector", "0.25rem")
+    tokens.Put("--size-field", "0.25rem")
+    tokens.Put("--border", "1px")
+    tokens.Put("--depth", 0)
+    tokens.Put("--noise", 0)
+    tokens.Put("--theme-source", "daisyui")
+    tokens.Put("--theme-source-version", "v5.8.3")
+    If B4XDaisyVariants.TryRegisterTheme("dim", tokens) Then
+        Return 1
+    End If
+    Return 0
+End Sub
+
+Private Sub RegisterTheme_dracula As Int
+    Dim tokens As Map
+    tokens.Initialize
+    tokens.Put("--color-base-100", 0xFF282A36)
+    tokens.Put("--color-base-200", 0xFF232530)
+    tokens.Put("--color-base-300", 0xFF1F202A)
+    tokens.Put("--color-base-content", 0xFFF8F8F3)
+    tokens.Put("--color-primary", 0xFFFF79C6)
+    tokens.Put("--color-primary-content", 0xFF16050E)
+    tokens.Put("--color-secondary", 0xFFBD93F9)
+    tokens.Put("--color-secondary-content", 0xFF0D0815)
+    tokens.Put("--color-accent", 0xFFFFB86C)
+    tokens.Put("--color-accent-content", 0xFF160D04)
+    tokens.Put("--color-neutral", 0xFF414558)
+    tokens.Put("--color-neutral-content", 0xFFD6D7DB)
+    tokens.Put("--color-info", 0xFF8BE9FD)
+    tokens.Put("--color-info-content", 0xFF071316)
+    tokens.Put("--color-success", 0xFF51FA7B)
+    tokens.Put("--color-success-content", 0xFF021505)
+    tokens.Put("--color-warning", 0xFFF1FA8C)
+    tokens.Put("--color-warning-content", 0xFF141507)
+    tokens.Put("--color-error", 0xFFFF5555)
+    tokens.Put("--color-error-content", 0xFF160202)
+    tokens.Put("--color-scheme", "dark")
+    tokens.Put("--radius-selector", "1rem")
+    tokens.Put("--radius-field", "0.5rem")
+    tokens.Put("--radius-box", "1rem")
+    tokens.Put("--size-selector", "0.25rem")
+    tokens.Put("--size-field", "0.25rem")
+    tokens.Put("--border", "1px")
+    tokens.Put("--depth", 0)
+    tokens.Put("--noise", 0)
+    tokens.Put("--theme-source", "daisyui")
+    tokens.Put("--theme-source-version", "v5.8.3")
+    If B4XDaisyVariants.TryRegisterTheme("dracula", tokens) Then
+        Return 1
+    End If
+    Return 0
+End Sub
+
+Private Sub RegisterTheme_emerald As Int
+    Dim tokens As Map
+    tokens.Initialize
+    tokens.Put("--color-base-100", 0xFFFFFFFF)
+    tokens.Put("--color-base-200", 0xFFE8E8E8)
+    tokens.Put("--color-base-300", 0xFFD1D1D1)
+    tokens.Put("--color-base-content", 0xFF333C4D)
+    tokens.Put("--color-primary", 0xFF66CC8A)
+    tokens.Put("--color-primary-content", 0xFF223D30)
+    tokens.Put("--color-secondary", 0xFF377CFB)
+    tokens.Put("--color-secondary-content", 0xFFFFFFFF)
+    tokens.Put("--color-accent", 0xFFF68067)
+    tokens.Put("--color-accent-content", 0xFF000000)
+    tokens.Put("--color-neutral", 0xFF333C4D)
+    tokens.Put("--color-neutral-content", 0xFFF9FAFB)
+    tokens.Put("--color-info", 0xFF00B3F0)
+    tokens.Put("--color-info-content", 0xFF000000)
+    tokens.Put("--color-success", 0xFF00A96F)
+    tokens.Put("--color-success-content", 0xFF000000)
+    tokens.Put("--color-warning", 0xFFFFC22D)
+    tokens.Put("--color-warning-content", 0xFF000000)
+    tokens.Put("--color-error", 0xFFFF6F70)
+    tokens.Put("--color-error-content", 0xFF000000)
+    tokens.Put("--color-scheme", "light")
+    tokens.Put("--radius-selector", "1rem")
+    tokens.Put("--radius-field", "0.5rem")
+    tokens.Put("--radius-box", "1rem")
+    tokens.Put("--size-selector", "0.25rem")
+    tokens.Put("--size-field", "0.25rem")
+    tokens.Put("--border", "1px")
+    tokens.Put("--depth", 0)
+    tokens.Put("--noise", 0)
+    tokens.Put("--theme-source", "daisyui")
+    tokens.Put("--theme-source-version", "v5.8.3")
+    If B4XDaisyVariants.TryRegisterTheme("emerald", tokens) Then
+        Return 1
+    End If
+    Return 0
+End Sub
+
+Private Sub RegisterTheme_fantasy As Int
+    Dim tokens As Map
+    tokens.Initialize
+    tokens.Put("--color-base-100", 0xFFFFFFFF)
+    tokens.Put("--color-base-200", 0xFFE8E8E8)
+    tokens.Put("--color-base-300", 0xFFD1D1D1)
+    tokens.Put("--color-base-content", 0xFF1F2937)
+    tokens.Put("--color-primary", 0xFF6B0072)
+    tokens.Put("--color-primary-content", 0xFFE3CEE4)
+    tokens.Put("--color-secondary", 0xFF0075B0)
+    tokens.Put("--color-secondary-content", 0xFFCFE4F4)
+    tokens.Put("--color-accent", 0xFFFF912E)
+    tokens.Put("--color-accent-content", 0xFF170700)
+    tokens.Put("--color-neutral", 0xFF1F2937)
+    tokens.Put("--color-neutral-content", 0xFFCDD0D3)
+    tokens.Put("--color-info", 0xFF00B3F0)
+    tokens.Put("--color-info-content", 0xFF000000)
+    tokens.Put("--color-success", 0xFF00A96F)
+    tokens.Put("--color-success-content", 0xFF000000)
+    tokens.Put("--color-warning", 0xFFFFC22D)
+    tokens.Put("--color-warning-content", 0xFF000000)
+    tokens.Put("--color-error", 0xFFFF6F70)
+    tokens.Put("--color-error-content", 0xFF000000)
+    tokens.Put("--color-scheme", "light")
+    tokens.Put("--radius-selector", "1rem")
+    tokens.Put("--radius-field", "0.5rem")
+    tokens.Put("--radius-box", "1rem")
+    tokens.Put("--size-selector", "0.25rem")
+    tokens.Put("--size-field", "0.25rem")
+    tokens.Put("--border", "1px")
+    tokens.Put("--depth", 1)
+    tokens.Put("--noise", 0)
+    tokens.Put("--theme-source", "daisyui")
+    tokens.Put("--theme-source-version", "v5.8.3")
+    If B4XDaisyVariants.TryRegisterTheme("fantasy", tokens) Then
+        Return 1
+    End If
+    Return 0
+End Sub
+
+Private Sub RegisterTheme_forest As Int
+    Dim tokens As Map
+    tokens.Initialize
+    tokens.Put("--color-base-100", 0xFF1B1717)
+    tokens.Put("--color-base-200", 0xFF161212)
+    tokens.Put("--color-base-300", 0xFF110D0D)
+    tokens.Put("--color-base-content", 0xFFCAC9C9)
+    tokens.Put("--color-primary", 0xFF1FB854)
+    tokens.Put("--color-primary-content", 0xFF000000)
+    tokens.Put("--color-secondary", 0xFF1EB88E)
+    tokens.Put("--color-secondary-content", 0xFF000C07)
+    tokens.Put("--color-accent", 0xFF1FB8AB)
+    tokens.Put("--color-accent-content", 0xFF010C0B)
+    tokens.Put("--color-neutral", 0xFF19362D)
+    tokens.Put("--color-neutral-content", 0xFFCDD3D1)
+    tokens.Put("--color-info", 0xFF00B3F0)
+    tokens.Put("--color-info-content", 0xFF000000)
+    tokens.Put("--color-success", 0xFF00A96F)
+    tokens.Put("--color-success-content", 0xFF000000)
+    tokens.Put("--color-warning", 0xFFFFC22D)
+    tokens.Put("--color-warning-content", 0xFF000000)
+    tokens.Put("--color-error", 0xFFFF6F70)
+    tokens.Put("--color-error-content", 0xFF000000)
+    tokens.Put("--color-scheme", "dark")
+    tokens.Put("--radius-selector", "1rem")
+    tokens.Put("--radius-field", "2rem")
+    tokens.Put("--radius-box", "1rem")
+    tokens.Put("--size-selector", "0.25rem")
+    tokens.Put("--size-field", "0.25rem")
+    tokens.Put("--border", "1px")
+    tokens.Put("--depth", 0)
+    tokens.Put("--noise", 0)
+    tokens.Put("--theme-source", "daisyui")
+    tokens.Put("--theme-source-version", "v5.8.3")
+    If B4XDaisyVariants.TryRegisterTheme("forest", tokens) Then
+        Return 1
+    End If
+    Return 0
+End Sub
+
+Private Sub RegisterTheme_garden As Int
+    Dim tokens As Map
+    tokens.Initialize
+    tokens.Put("--color-base-100", 0xFFE9E7E7)
+    tokens.Put("--color-base-200", 0xFFD4D2D2)
+    tokens.Put("--color-base-300", 0xFFBEBDBD)
+    tokens.Put("--color-base-content", 0xFF100F0F)
+    tokens.Put("--color-primary", 0xFFF50076)
+    tokens.Put("--color-primary-content", 0xFFFFFFFF)
+    tokens.Put("--color-secondary", 0xFF8E4162)
+    tokens.Put("--color-secondary-content", 0xFFEAD7DE)
+    tokens.Put("--color-accent", 0xFF5C7F67)
+    tokens.Put("--color-accent-content", 0xFFFFFFFF)
+    tokens.Put("--color-neutral", 0xFF291E00)
+    tokens.Put("--color-neutral-content", 0xFFE9E7E7)
+    tokens.Put("--color-info", 0xFF00B3F0)
+    tokens.Put("--color-info-content", 0xFF000000)
+    tokens.Put("--color-success", 0xFF00A96F)
+    tokens.Put("--color-success-content", 0xFF000000)
+    tokens.Put("--color-warning", 0xFFFFC22D)
+    tokens.Put("--color-warning-content", 0xFF000000)
+    tokens.Put("--color-error", 0xFFFF6F70)
+    tokens.Put("--color-error-content", 0xFF000000)
+    tokens.Put("--color-scheme", "light")
+    tokens.Put("--radius-selector", "1rem")
+    tokens.Put("--radius-field", "0.5rem")
+    tokens.Put("--radius-box", "1rem")
+    tokens.Put("--size-selector", "0.25rem")
+    tokens.Put("--size-field", "0.25rem")
+    tokens.Put("--border", "1px")
+    tokens.Put("--depth", 0)
+    tokens.Put("--noise", 0)
+    tokens.Put("--theme-source", "daisyui")
+    tokens.Put("--theme-source-version", "v5.8.3")
+    If B4XDaisyVariants.TryRegisterTheme("garden", tokens) Then
+        Return 1
+    End If
+    Return 0
+End Sub
+
+Private Sub RegisterTheme_halloween As Int
+    Dim tokens As Map
+    tokens.Initialize
+    tokens.Put("--color-base-100", 0xFF1B1816)
+    tokens.Put("--color-base-200", 0xFF0B0908)
+    tokens.Put("--color-base-300", 0xFF000000)
+    tokens.Put("--color-base-content", 0xFFCDCDCD)
+    tokens.Put("--color-primary", 0xFFFF9A33)
+    tokens.Put("--color-primary-content", 0xFF131616)
+    tokens.Put("--color-secondary", 0xFF7900BE)
+    tokens.Put("--color-secondary-content", 0xFFE3D4F6)
+    tokens.Put("--color-accent", 0xFF50A700)
+    tokens.Put("--color-accent-content", 0xFF000000)
+    tokens.Put("--color-neutral", 0xFF2F1B05)
+    tokens.Put("--color-neutral-content", 0xFFD2CCC7)
+    tokens.Put("--color-info", 0xFF2563EB)
+    tokens.Put("--color-info-content", 0xFFD2E2FF)
+    tokens.Put("--color-success", 0xFF18A34A)
+    tokens.Put("--color-success-content", 0xFF000A02)
+    tokens.Put("--color-warning", 0xFFD97708)
+    tokens.Put("--color-warning-content", 0xFF110500)
+    tokens.Put("--color-error", 0xFFF35248)
+    tokens.Put("--color-error-content", 0xFF140202)
+    tokens.Put("--color-scheme", "dark")
+    tokens.Put("--radius-selector", "1rem")
+    tokens.Put("--radius-field", "0.5rem")
+    tokens.Put("--radius-box", "1rem")
+    tokens.Put("--size-selector", "0.25rem")
+    tokens.Put("--size-field", "0.25rem")
+    tokens.Put("--border", "1px")
+    tokens.Put("--depth", 1)
+    tokens.Put("--noise", 0)
+    tokens.Put("--theme-source", "daisyui")
+    tokens.Put("--theme-source-version", "v5.8.3")
+    If B4XDaisyVariants.TryRegisterTheme("halloween", tokens) Then
+        Return 1
+    End If
+    Return 0
+End Sub
