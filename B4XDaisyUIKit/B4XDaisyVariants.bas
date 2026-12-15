@@ -4643,20 +4643,20 @@ Public Sub ApplyThemeToPage(sThemeName As String, vRootView As B4XView)
     UpdateThemeRecursive(vRootView)
 End Sub
 
-Private Sub UpdateThemeRecursive(vParent As B4XView)
-    For i = 0 To vParent.NumberOfViews - 1
-        Dim v As B4XView = vParent.GetView(i)
-        
-        ' Check if this view is a Daisy component wrapper
-        If v.Tag <> Null And v.Tag Is Object Then
-            ' Duck-typing: Check if the custom class instance has an UpdateTheme method
-            If xui.SubExists(v.Tag, "UpdateTheme", 0) Then
-                CallSub(v.Tag, "UpdateTheme")
-            End If
+Private Sub UpdateThemeRecursive(vCurrent As B4XView)
+    If vCurrent.IsInitialized = False Then Return
+
+    ' Process the supplied root as well as its descendants. This also allows
+    ' callers to pass a component's own mBase instead of only a page container.
+    If vCurrent.Tag <> Null Then
+        If xui.SubExists(vCurrent.Tag, "UpdateTheme", 0) Then
+            CallSub(vCurrent.Tag, "UpdateTheme")
         End If
-        
-        ' Recursively search children (for panels, layouts, etc)
-        If v.NumberOfViews > 0 Then
+    End If
+
+    For i = 0 To vCurrent.NumberOfViews - 1
+        Dim v As B4XView = vCurrent.GetView(i)
+        If v.NumberOfViews > 0 Or v.Tag <> Null Then
             UpdateThemeRecursive(v)
         End If
     Next
