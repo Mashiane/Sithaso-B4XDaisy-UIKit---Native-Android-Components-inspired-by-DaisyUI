@@ -142,6 +142,12 @@ Private Sub ApplyDesignerProps(mProps As Map)
 	mVisible = B4XDaisyVariants.GetPropBool(mProps, "Visible", mVisible)
 End Sub
 
+' Re-resolves all theme-dependent styles without recreating the component.
+Public Sub UpdateTheme
+    If mBase.IsInitialized = False Then Return
+    Refresh
+End Sub
+
 Public Sub Refresh
 	If mBase.IsInitialized = False Then Return
 	Dim defaultBack As Int = B4XDaisyVariants.GetTokenColor("--color-base-100", xui.Color_White)
