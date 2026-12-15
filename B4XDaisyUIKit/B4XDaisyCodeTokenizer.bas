@@ -14,6 +14,7 @@ Sub Class_Globals
     Private mSmartString As Boolean
     Private mTripleQuote As String
     Private mHtmlComment As Boolean
+    Private mKnownTypes As Map
 End Sub
 
 Public Sub Initialize
@@ -26,6 +27,7 @@ Public Sub Reset
     mSmartString = False
     mTripleQuote = ""
     mHtmlComment = False
+    mKnownTypes.Initialize
 End Sub
 
 Public Sub Tokenize(Source As String, Language As String) As List
@@ -256,7 +258,13 @@ Private Sub ClassifyWord(Value As String, Line As String, StartIndex As Int, Nex
         If IsB4XKeyword(lower) Then Return "keyword"
         If IsB4XType(lower) Then Return "type"
         Dim previous As String = GetPreviousWord(Line, StartIndex).ToLowerCase
-        If previous = "as" Or previous = "new" Or previous = "type" Then Return "type"
+        If previous = "type" Then
+            ' Type declarations introduce a file-local name that can be reused later.
+            mKnownTypes.Put(lower, True)
+            Return "type"
+        End If
+        If previous = "as" Or previous = "new" Then Return "type"
+        If mKnownTypes.ContainsKey(lower) Then Return "type"
         If IsB4XConstant(lower) Then Return "constant"
     Else
         If IsKeyword(lower, Language) Then Return "keyword"
