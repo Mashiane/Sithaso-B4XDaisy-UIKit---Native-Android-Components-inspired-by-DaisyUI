@@ -92,9 +92,8 @@ End Sub
 ''' </summary>
 Public Sub UpdateTheme
     If mBase.IsInitialized = False Then Return
-    For Each item As B4XDaisyCollapse In mItems
-        item.UpdateTheme
-    Next
+    ' Child Collapse instances are registered independently and are visited
+    ' by the page traversal. Refresh only this component to avoid double updates.
     Refresh
 End Sub
 
