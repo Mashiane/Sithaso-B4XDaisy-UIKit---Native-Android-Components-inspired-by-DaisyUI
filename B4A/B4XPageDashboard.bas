@@ -86,6 +86,7 @@ Private Sub PopulateDashboard
 	Dashboard.AddItem("signaturepad", "Signature Pad", "pencil-solid.svg")
 	Dashboard.AddItem("countdown", "Count Down", "countdown.webp")
 	Dashboard.AddItem("diff", "Diff", "diff.webp")
+	Dashboard.AddItem("codeview", "Code Viewer", "mockup-code.webp")
 	Dashboard.AddItem("easing", "Easing Interpolator", "canvasspinner.jpeg")
 	Dashboard.AddItem("divider", "Divider", "diff.webp")
 	Dashboard.AddItem("dock", "Dock", "dock.webp")
