@@ -395,7 +395,8 @@ Public Sub RegisterTheme(sThemeName As String, mTokens As Map)
 	Dim t As Map
 	t.Initialize
 	For Each mk As Object In mTokens.Keys
-		Dim sk As String = NormalizeTokenKey(mk)
+		Dim sourceKey As String = mk
+		Dim sk As String = NormalizeTokenKey(sourceKey)
 		t.Put(sk, mTokens.Get(mk))
 	Next
 	t.Put("--theme-name", key)
@@ -936,7 +937,8 @@ Private Sub FindThemeTokenKey(mTokens As Map, sToken As String) As Object
 	If mTokens.IsInitialized = False Then Return Null
 	Dim wanted As String = NormalizeTokenKey(sToken)
 	For Each mk As Object In mTokens.Keys
-		If NormalizeTokenKey(mk) = wanted Then Return mk
+		Dim sourceKey As String = mk
+		If NormalizeTokenKey(sourceKey) = wanted Then Return mk
 	Next
 	Return Null
 End Sub
