@@ -11,6 +11,7 @@ Version=13.4
 Sub Class_Globals
     Private mBlockComment As Boolean
     Private mTemplateString As Boolean
+    Private mSmartString As Boolean
     Private mTripleQuote As String
     Private mHtmlComment As Boolean
 End Sub
@@ -22,6 +23,7 @@ End Sub
 Public Sub Reset
     mBlockComment = False
     mTemplateString = False
+    mSmartString = False
     mTripleQuote = ""
     mHtmlComment = False
 End Sub
@@ -71,6 +73,17 @@ Private Sub TokenizeLine(Line As String, Language As String) As List
                 mBlockComment = False
             End If
             kind = "comment"
+        Else If mSmartString Then
+            Dim smartEnd As Int = Line.IndexOf2(Chr(34) & "$", i)
+            If smartEnd = -1 Then
+                value = Line.SubString(i)
+                i = Line.Length
+            Else
+                value = Line.SubString2(i, smartEnd + 2)
+                i = smartEnd + 2
+                mSmartString = False
+            End If
+            kind = "string"
         Else If mTemplateString Then
             Dim closeTemplate As Int = Line.IndexOf2("`", i)
             If closeTemplate = -1 Then
@@ -135,6 +148,17 @@ Private Sub TokenizeLine(Line As String, Language As String) As List
                 mTripleQuote = ""
             End If
             kind = "string"
+        Else If IsB4XLanguage(lang) And ch = "$" And i + 1 < Line.Length And Line.SubString2(i, i + 2) = "$" & Chr(34) Then
+            Dim smartEnd As Int = Line.IndexOf2(Chr(34) & "$", i + 2)
+            If smartEnd = -1 Then
+                value = Line.SubString(i)
+                i = Line.Length
+                mSmartString = True
+            Else
+                value = Line.SubString2(i, smartEnd + 2)
+                i = smartEnd + 2
+            End If
+            kind = "string"
         Else If ch = "'" Or ch = Chr(34) Or (ch = "`" And (lang = "javascript" Or lang = "js" Or lang = "typescript" Or lang = "ts")) Then
             Dim quote As String = ch
             i = i + 1
@@ -147,7 +171,7 @@ Private Sub TokenizeLine(Line As String, Language As String) As List
                 Else If qch = "\" Then
                     escaped = True
                 Else If qch = quote Then
-                    If (lang = "b4x" Or lang = "basic" Or lang = "vb") And quote = Chr(34) And i < Line.Length And Line.SubString2(i, i + 1) = quote Then
+                    If IsB4XLanguage(lang) And quote = Chr(34) And i < Line.Length And Line.SubString2(i, i + 1) = quote Then
                         i = i + 1
                     Else
                         Exit
@@ -157,16 +181,8 @@ Private Sub TokenizeLine(Line As String, Language As String) As List
             value = Line.SubString2(start, i)
             kind = "string"
             If quote = "`" And i = Line.Length And (Line.Length = 0 Or Line.SubString2(i - 1, i) <> "`") Then mTemplateString = True
-        Else If IsDigit(ch) Then
-            i = i + 1
-            Do While i < Line.Length
-                Dim nch As String = Line.SubString2(i, i + 1)
-                If IsDigit(nch) Or nch = "." Or nch = "_" Or (nch.ToLowerCase >= "a" And nch.ToLowerCase <= "f") Or nch.ToLowerCase = "x" Then
-                    i = i + 1
-                Else
-                    Exit
-                End If
-            Loop
+        Else If IsNumberStart(Line, i) Then
+            i = ReadNumberEnd(Line, i, lang)
             value = Line.SubString2(start, i)
             kind = "number"
         Else If IsIdentifierStart(ch) Then
@@ -178,13 +194,16 @@ Private Sub TokenizeLine(Line As String, Language As String) As List
             value = Line.SubString2(start, i)
             kind = ClassifyWord(value, Line, start, i, lang)
         Else
-            value = ch
-            i = i + 1
-            If ch = Chr(9) Then value = "    "
-            If "()[]{}.,:;".Contains(ch) Then
-                kind = "punctuation"
-            Else If "+-*/%=!<>&|^~?".Contains(ch) Then
+            Dim op As String = GetOperatorAt(Line, i)
+            If op <> "" Then
+                value = op
+                i = i + op.Length
                 kind = "operator"
+            Else
+                value = ch
+                i = i + 1
+                If ch = Chr(9) Then value = "    "
+                If "()[]{}.,:;".Contains(ch) Then kind = "punctuation"
             End If
         End If
 
@@ -222,11 +241,12 @@ End Sub
 Private Sub ClassifyWord(Value As String, Line As String, StartIndex As Int, NextIndex As Int, Language As String) As String
     Dim lower As String = Value.ToLowerCase
     If IsB4XLanguage(Language) Then
+        If IsB4XOperatorWord(lower) Then Return "operator"
         If IsB4XKeyword(lower) Then Return "keyword"
         If IsB4XType(lower) Then Return "type"
         Dim previous As String = GetPreviousWord(Line, StartIndex).ToLowerCase
         If previous = "as" Or previous = "new" Or previous = "type" Then Return "type"
-        If IsConstant(lower) Then Return "constant"
+        If IsB4XConstant(lower) Then Return "constant"
     Else
         If IsKeyword(lower, Language) Then Return "keyword"
         If IsConstant(lower) Then Return "constant"
@@ -259,8 +279,12 @@ Private Sub GetPreviousWord(Line As String, StartIndex As Int) As String
 End Sub
 
 Private Sub IsB4XKeyword(Value As String) As Boolean
-    Dim words As String = " array as catch continue dim do each else elseif end exit for if in is loop next not private public raiseevent return select sleep step sub then to try type until wait while "
+    Dim words As String = " array as catch continue dim do each else elseif end exit for if in loop next private public raiseevent return select sleep step sub then to try type until wait while "
     Return words.Contains(" " & Value & " ")
+End Sub
+
+Private Sub IsB4XOperatorWord(Value As String) As Boolean
+    Return Value = "and" Or Value = "or" Or Value = "xor" Or Value = "not" Or Value = "mod" Or Value = "is"
 End Sub
 
 Private Sub IsB4XType(Value As String) As Boolean
@@ -287,8 +311,100 @@ Private Sub IsKeyword(Value As String, Language As String) As Boolean
     End Select
 End Sub
 
+Private Sub IsB4XConstant(Value As String) As Boolean
+    Return Value = "true" Or Value = "false" Or Value = "null" Or Value = "me" Or Value = "ce" Or Value = "cpi" Or Value = "crlf" Or Value = "quote" Or Value = "tab"
+End Sub
+
 Private Sub IsConstant(Value As String) As Boolean
-    Return Value = "true" Or Value = "false" Or Value = "null" Or Value = "undefined" Or Value = "none" Or Value = "nothing" Or Value = "self" Or Value = "me"
+    Return Value = "true" Or Value = "false" Or Value = "null" Or Value = "undefined" Or Value = "none"
+End Sub
+
+Private Sub IsNumberStart(Line As String, Position As Int) As Boolean
+    Dim ch As String = Line.SubString2(Position, Position + 1)
+    If IsDigit(ch) Then Return True
+    If ch = "." And Position + 1 < Line.Length Then
+        Return IsDigit(Line.SubString2(Position + 1, Position + 2))
+    End If
+    Return False
+End Sub
+
+Private Sub ReadNumberEnd(Line As String, StartIndex As Int, Language As String) As Int
+    Dim i As Int = StartIndex
+    If i + 1 < Line.Length And Line.SubString2(i, i + 2).ToLowerCase = "0x" Then
+        i = i + 2
+        Do While i < Line.Length And IsHexDigit(Line.SubString2(i, i + 1))
+            i = i + 1
+        Loop
+        Return i
+    End If
+
+    If Line.SubString2(i, i + 1) = "." Then i = i + 1
+    Do While i < Line.Length And IsDigit(Line.SubString2(i, i + 1))
+        i = i + 1
+    Loop
+    If i < Line.Length And Line.SubString2(i, i + 1) = "." Then
+        If i + 1 < Line.Length And IsDigit(Line.SubString2(i + 1, i + 2)) Then
+            i = i + 1
+            Do While i < Line.Length And IsDigit(Line.SubString2(i, i + 1))
+                i = i + 1
+            Loop
+        End If
+    End If
+    If i < Line.Length And (Line.SubString2(i, i + 1) = "e" Or Line.SubString2(i, i + 1) = "E") Then
+        Dim exponentStart As Int = i
+        i = i + 1
+        If i < Line.Length And (Line.SubString2(i, i + 1) = "+" Or Line.SubString2(i, i + 1) = "-") Then i = i + 1
+        Dim digitStart As Int = i
+        Do While i < Line.Length And IsDigit(Line.SubString2(i, i + 1))
+            i = i + 1
+        Loop
+        If i = digitStart Then i = exponentStart
+    End If
+    Return i
+End Sub
+
+Private Sub IsHexDigit(Value As String) As Boolean
+    Dim lower As String = Value.ToLowerCase
+    Return IsDigit(Value) Or (lower >= "a" And lower <= "f")
+End Sub
+
+Private Sub GetOperatorAt(Line As String, Position As Int) As String
+    Dim rest As String = Line.SubString(Position)
+    If rest.StartsWith(">>>") Then Return ">>>"
+    If rest.StartsWith("===") Then Return "==="
+    If rest.StartsWith("!==") Then Return "!=="
+    If rest.StartsWith("**=") Then Return "**="
+    If rest.StartsWith(">>=") Then Return ">>="
+    If rest.StartsWith("<<=") Then Return "<<="
+    If rest.StartsWith("=>") Then Return "=>"
+    If rest.StartsWith("->") Then Return "->"
+    If rest.StartsWith("==") Then Return "=="
+    If rest.StartsWith("!=") Then Return "!="
+    If rest.StartsWith("<>") Then Return "<>"
+    If rest.StartsWith(">=") Then Return ">="
+    If rest.StartsWith("<=") Then Return "<="
+    If rest.StartsWith("&&") Then Return "&&"
+    If rest.StartsWith("||") Then Return "||"
+    If rest.StartsWith("??") Then Return "??"
+    If rest.StartsWith("?.") Then Return "?."
+    If rest.StartsWith("++") Then Return "++"
+    If rest.StartsWith("--") Then Return "--"
+    If rest.StartsWith("+=") Then Return "+="
+    If rest.StartsWith("-=") Then Return "-="
+    If rest.StartsWith("*=") Then Return "*="
+    If rest.StartsWith("/=") Then Return "/="
+    If rest.StartsWith("%=") Then Return "%="
+    If rest.StartsWith("&=") Then Return "&="
+    If rest.StartsWith("|=") Then Return "|="
+    If rest.StartsWith("^=") Then Return "^="
+    If rest.StartsWith("<<") Then Return "<<"
+    If rest.StartsWith(">>") Then Return ">>"
+    If rest.StartsWith("**") Then Return "**"
+    If rest.StartsWith(":=") Then Return ":="
+    If "+-*/%=!<>&|^~".Contains(Line.SubString2(Position, Position + 1)) Then
+        Return Line.SubString2(Position, Position + 1)
+    End If
+    Return ""
 End Sub
 
 Private Sub IsDigit(Value As String) As Boolean
