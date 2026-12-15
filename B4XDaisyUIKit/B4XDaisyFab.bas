@@ -147,6 +147,7 @@ End Sub
 
 Public Sub DesignerCreateView(oBase As Object, lblLbl As Label, mProps As Map)
 	mBase = oBase
+	B4XDaisyVariants.RegisterThemeComponent(mBase, Me)
 	mTriggerTransition.Initialize
 	If mTag = Null Then mTag = mBase.Tag
 	mBase.Tag = Me
