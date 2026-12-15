@@ -80,6 +80,7 @@ Sub Class_Globals
     Private mLineCount As Int
     Private mCodeLines() As String
     Private mTokenLines As List
+    Private mTokensDirty As Boolean = True
     Private mInRefresh As Boolean
 End Sub
 
@@ -285,7 +286,10 @@ Private Sub DrawCode
         mCodeLines = emptyLines
     End If
     mLineCount = mCodeLines.Length
-    mTokenLines = mTokenizer.Tokenize(mCode, mLanguage)
+    If mTokensDirty Or mTokenLines.IsInitialized = False Then
+        mTokenLines = mTokenizer.Tokenize(mCode, mLanguage)
+        mTokensDirty = False
+    End If
 
     Dim gutterDigits As Int = mLineCount.As(String).Length
     mGutterWidth = IIf(mShowLineNumbers, Max(38dip, (gutterDigits + 2) * 9dip), 0)
@@ -387,6 +391,7 @@ End Sub
 #Region Public API
 Public Sub SetCode(Source As String)
     mCode = Source
+    mTokensDirty = True
     If mVScroll.IsInitialized Then mVScroll.ScrollPosition = 0
     If mHScroll.IsInitialized Then mHScroll.ScrollPosition = 0
     DrawCode
@@ -402,6 +407,7 @@ End Sub
 
 Public Sub setLanguage(Value As String)
     mLanguage = Value.Trim.ToLowerCase
+    mTokensDirty = True
     UpdateHeader
     DrawCode
 End Sub
