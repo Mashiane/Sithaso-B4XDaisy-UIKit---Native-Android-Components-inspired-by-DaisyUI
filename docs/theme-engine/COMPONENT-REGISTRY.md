@@ -46,7 +46,7 @@ A composite component should refresh its own visual state in `UpdateTheme`. Them
 
 ## Tag compatibility boundary
 
-This registry removes the theme engine's dependency on `B4XView.Tag`; it does not rewrite every existing component's Tag implementation. Some components still use Tag for internal event routing or legacy behaviour. Their public component-level `Tag` property and the native `B4XView.Tag` should be audited separately before changing those contracts.
+This registry removes the theme engine's dependency on `B4XView.Tag`; it does not rewrite every existing component's Tag implementation. The audit found that most component-level Tag setters store values in `mTag`, while Loading and OTP also wrote those values back to the native view Tag. Those two setters now keep the component Tag in `mTag` and leave the native Tag alone. `B4XDaisyImage` exposes a public `Tag` field. Existing native Tag uses for radio-group routing and validation remain outside this change and require a separate compatibility audit. `B4XDaisyVariants.SetStyleVariable` also has a legacy Tag-Map storage path; no in-repository call sites were found during this audit.
 
 ## Current scope and verification
 
