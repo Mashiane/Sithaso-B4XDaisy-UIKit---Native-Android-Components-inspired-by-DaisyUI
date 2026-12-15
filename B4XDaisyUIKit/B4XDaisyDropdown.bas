@@ -969,7 +969,9 @@ Public Sub UpdateTheme
     ' The menu is detached while closed, so it is outside the page traversal.
     ' Refresh it here only in that state; attached menus are visited by the registry.
     Dim menuView As B4XView = mMenu.View
-    If menuView.IsInitialized And menuView.Parent.IsInitialized = False Then mMenu.UpdateTheme
+    If menuView.IsInitialized Then
+        If menuView.Parent.IsInitialized = False Then mMenu.UpdateTheme
+    End If
     Refresh
 End Sub
 
