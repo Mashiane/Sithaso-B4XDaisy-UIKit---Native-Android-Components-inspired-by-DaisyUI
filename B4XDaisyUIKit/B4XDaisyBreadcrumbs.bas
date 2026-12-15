@@ -82,6 +82,7 @@ End Sub
 ''' </summary>
 Public Sub DesignerCreateView(oBase As Object, lblLbl As Label, mProps As Map)
     mBase = oBase
+    B4XDaisyVariants.RegisterThemeComponent(mBase, Me)
     mTag = mBase.Tag
     mBase.Tag = Me
     mBase.Color = xui.Color_Transparent
