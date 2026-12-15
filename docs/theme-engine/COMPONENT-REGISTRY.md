@@ -42,7 +42,9 @@ This cleanup is important because the registry is process-wide and holds object 
 
 ## Composite components
 
-A composite component should refresh its own visual state in `UpdateTheme`. Theme-aware children that are registered and present in the page view tree are refreshed by the traversal. Do not call each child's `UpdateTheme` again from the parent unless the child is detached from that tree. The registry deduplicates updates during a page-theme pass. Dropdown uses `UpdateThemeComponent` for its menu whether attached or detached; the per-pass guard prevents a second refresh if the menu is also reached by traversal.
+A composite component should refresh its own visual state in `UpdateTheme`. Theme-aware children that are registered and present in the page view tree are refreshed by the traversal. Do not call each child's `UpdateTheme` again from the parent unless the child is detached from that tree. The registry deduplicates updates during a page-theme pass.
+
+Use the public `UpdateThemeTree(vRootView)` helper when a composite owns a cached subtree that is detached from the supplied page root. It recursively refreshes registered descendants and participates in the current page-pass deduplication. Dropdown uses `UpdateThemeComponent` for its detached Menu root. Tab uses `UpdateThemeTree` for all cached content panels because inactive tab panels are detached from the visible content host; otherwise those panels could reveal stale colours when selected later.
 
 ## Tag compatibility boundary
 
@@ -50,4 +52,4 @@ This registry removes the theme engine's dependency on `B4XView.Tag`; it does no
 
 ## Current scope and verification
 
-The registry is wired into the existing theme-aware component set, including Button and Card. This is a source-level implementation. It has not yet been compiled or exercised in B4A, B4i, or B4J. In particular, validate object-reference equality in the B4X List-backed registry and verify page cleanup against actual navigation and component-removal lifecycles before treating this as production-ready.
+The registry is wired into the existing theme-aware component set, including Button and Card. This is a source-level implementation. It has not yet been compiled or exercised in B4A, B4i, or B4J. See `COMPONENT-CONFORMANCE.md` for the component-by-component source audit and `THEME-VALIDATION.md` for strict theme registration/selection APIs. In particular, validate object-reference equality in the B4X List-backed registry and verify page cleanup against actual navigation and component-removal lifecycles before treating this as production-ready.
