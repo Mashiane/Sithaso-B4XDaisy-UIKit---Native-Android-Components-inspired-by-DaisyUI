@@ -60,6 +60,7 @@ Sub Class_Globals
 	Public AccordionPage As B4XPageAccordion
 	Public CountdownPage As B4XPageCountdown
 	Public DiffPage As B4XPageDiff
+	Public CodeViewPage As B4XPageCodeView
 	Public ListPage As B4XPageList
 	Public List1KPage As B4XPageList1K
 	Public CanvasSpinner As B4XPageCanvasSpinner
@@ -204,6 +205,7 @@ Sub ShowSplashScreen As ResumableSub
 	AccordionPage.Initialize
 	CountdownPage.Initialize
 	DiffPage.Initialize
+	CodeViewPage.Initialize
 	ListPage.Initialize
 	List1KPage.Initialize
 	SkeletonPage.Initialize
@@ -329,6 +331,7 @@ Sub ShowSplashScreen As ResumableSub
 	B4XPages.AddPage("fab_flower", FabFlowerPage)
 	B4XPages.AddPage("boommenu", BoomMenuPage)
 	B4XPages.AddPage("diff", DiffPage)
+	B4XPages.AddPage("codeview", CodeViewPage)
 	B4XPages.AddPage("list", ListPage)
 	B4XPages.AddPage("list1k", List1KPage)
 	B4XPages.AddPage("dashboard", DashboardPage)
