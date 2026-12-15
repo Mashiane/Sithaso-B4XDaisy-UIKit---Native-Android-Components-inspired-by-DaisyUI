@@ -287,7 +287,7 @@ Private Sub DrawCode
     mLineCount = mCodeLines.Length
     mTokenLines = mTokenizer.Tokenize(mCode, mLanguage)
 
-    Dim gutterDigits As Int = mLineCount.ToString.Length
+    Dim gutterDigits As Int = mLineCount.As(String).Length
     mGutterWidth = IIf(mShowLineNumbers, Max(38dip, (gutterDigits + 2) * 9dip), 0)
     Dim maxTextWidth As Float = 0
     For Each line As String In mCodeLines
