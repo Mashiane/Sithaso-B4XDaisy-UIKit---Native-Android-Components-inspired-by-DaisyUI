@@ -46,7 +46,9 @@ Public Sub RegisterDaisyUIThemes(bIncludeOfficialLight As Boolean) As Int
     total = total + RegisterTheme_valentine()
     total = total + RegisterTheme_winter()
     total = total + RegisterTheme_wireframe()
-    If bIncludeOfficialLight Then total = total + RegisterTheme_light()
+    If bIncludeOfficialLight Then
+        total = total + RegisterTheme_light()
+    End If
     Return total
 End Sub
 
