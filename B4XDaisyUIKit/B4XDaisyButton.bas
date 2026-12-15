@@ -468,6 +468,12 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 End Sub
 
 
+' Re-resolves all theme-dependent styles without recreating the component.
+Public Sub UpdateTheme
+    If mBase.IsInitialized = False Then Return
+    Refresh
+End Sub
+
 Public Sub Refresh
     If mBase.IsInitialized = False Then Return
 
