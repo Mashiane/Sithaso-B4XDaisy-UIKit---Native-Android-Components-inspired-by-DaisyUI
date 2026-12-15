@@ -13,6 +13,10 @@ Sub Process_Globals
 	Public Const FLATPICKR_UNIX_PLACEHOLDER As String = "__fp_unix__"
 	Private Themes As Map
 	Private ActiveThemeName As String = "light"
+	' Component references are tracked separately from B4XView.Tag.
+	Private ThemeComponents As List
+	Private ThemeUpdatedViews As List
+	Private IsApplyingTheme As Boolean = False
 	'
 	Public FLEX_DEBUG As Boolean = False
     Public FLEX_SPACE_UNIT_DIP As Float = 4
@@ -353,10 +357,24 @@ End Sub
 
 
 Public Sub SetActiveTheme(sThemeName As String)
+	' Legacy API: unknown names continue to fall back to Light for compatibility.
 	EnsureThemeInitialized
 	Dim key As String = NormalizeThemeName(sThemeName)
 	If Themes.ContainsKey(key) = False Then key = "light"
 	ActiveThemeName = key
+End Sub
+
+' Strict alternative to SetActiveTheme. Returns False and leaves the active
+' theme unchanged when the requested theme is unknown or fails validation.
+Public Sub TrySetActiveTheme(sThemeName As String) As Boolean
+	If sThemeName = Null Or sThemeName.Trim.Length = 0 Then Return False
+	EnsureThemeInitialized
+	Dim key As String = NormalizeThemeName(sThemeName)
+	If Themes.ContainsKey(key) = False Then Return False
+	Dim validation As Map = ValidateTheme(Themes.Get(key))
+	If validation.Get("Valid") = False Then Return False
+	ActiveThemeName = key
+	Return True
 End Sub
 
 Public Sub GetActiveTheme As String
@@ -370,21 +388,94 @@ Public Sub HasTheme(sThemeName As String) As Boolean
 End Sub
 
 Public Sub RegisterTheme(sThemeName As String, mTokens As Map)
+	' Legacy permissive registration is retained for compatibility.
 	EnsureThemeInitialized
 	If mTokens.IsInitialized = False Then Return
 	Dim key As String = NormalizeThemeName(sThemeName)
 	Dim t As Map
 	t.Initialize
 	For Each mk As Object In mTokens.Keys
-		Dim sk As String = mk
-		If sk.StartsWith("--") Then
-			t.Put(sk.ToLowerCase, mTokens.Get(mk))
-		Else
-			t.Put(sk, mTokens.Get(mk))
-		End If
+		Dim sourceKey As String = mk
+		Dim sk As String = NormalizeTokenKey(sourceKey)
+		t.Put(sk, mTokens.Get(mk))
 	Next
 	t.Put("--theme-name", key)
 	Themes.Put(key, t)
+End Sub
+
+' Registers a complete theme only when its required semantic colour tokens
+' are present and contain numeric ARGB values.
+Public Sub TryRegisterTheme(sThemeName As String, mTokens As Map) As Boolean
+	If sThemeName = Null Or sThemeName.Trim.Length = 0 Then Return False
+	Dim validation As Map = ValidateTheme(mTokens)
+	If validation.Get("Valid") = False Then Return False
+	RegisterTheme(sThemeName, mTokens)
+	Return True
+End Sub
+
+' Returns a structured validation result:
+' Valid, MissingTokens, InvalidTokens and Warnings.
+' The 20 semantic colour tokens are required. Geometry/effect tokens are optional.
+Public Sub ValidateTheme(mTokens As Map) As Map
+	Dim result As Map
+	result.Initialize
+	Dim missing As List
+	missing.Initialize
+	Dim invalid As List
+	invalid.Initialize
+	Dim warnings As List
+	warnings.Initialize
+
+	If mTokens.IsInitialized = False Then
+		missing.Add("theme token map is not initialized")
+		result.Put("Valid", False)
+		result.Put("MissingTokens", missing)
+		result.Put("InvalidTokens", invalid)
+		result.Put("Warnings", warnings)
+		Return result
+	End If
+
+	Dim required() As String = Array As String( _
+		"--color-base-100", "--color-base-200", "--color-base-300", "--color-base-content", _
+		"--color-primary", "--color-primary-content", _
+		"--color-secondary", "--color-secondary-content", _
+		"--color-accent", "--color-accent-content", _
+		"--color-neutral", "--color-neutral-content", _
+		"--color-info", "--color-info-content", _
+		"--color-success", "--color-success-content", _
+		"--color-warning", "--color-warning-content", _
+		"--color-error", "--color-error-content")
+
+	For Each token As String In required
+		Dim key As String = NormalizeTokenKey(token)
+		Dim actualKey As Object = FindThemeTokenKey(mTokens, key)
+		If actualKey = Null Then
+			missing.Add(key)
+		Else
+			Dim value As Object = mTokens.Get(actualKey)
+			If value Is Int Or value Is Float Or value Is Double Then
+				' Numeric ARGB token accepted.
+			Else
+				invalid.Add(key)
+			End If
+		End If
+	Next
+
+	Dim optionalTokens() As String = Array As String( _
+		"--radius-selector", "--radius-field", "--radius-box", _
+		"--size-selector", "--size-field", "--spacing", "--border", _
+		"--depth", "--noise")
+	For Each token As String In optionalTokens
+		If FindThemeTokenKey(mTokens, token) = Null Then
+			warnings.Add("Optional token not supplied: " & token)
+		End If
+	Next
+
+	result.Put("Valid", missing.Size = 0 And invalid.Size = 0)
+	result.Put("MissingTokens", missing)
+	result.Put("InvalidTokens", invalid)
+	result.Put("Warnings", warnings)
+	Return result
 End Sub
 
 Public Sub ResolveAssetImage(sFileName As String, sDefaultImage As String) As String
@@ -839,6 +930,17 @@ Private Sub NormalizeTokenKey(sToken As String) As String
 	Dim s As String = sToken.Trim
 	If s.StartsWith("--") = False Then s = "--" & s
 	Return s.ToLowerCase
+End Sub
+
+' Finds a theme token key without depending on the caller's prefix or casing.
+Private Sub FindThemeTokenKey(mTokens As Map, sToken As String) As Object
+	If mTokens.IsInitialized = False Then Return Null
+	Dim wanted As String = NormalizeTokenKey(sToken)
+	For Each mk As Object In mTokens.Keys
+		Dim sourceKey As String = mk
+		If NormalizeTokenKey(sourceKey) = wanted Then Return mk
+	Next
+	Return Null
 End Sub
 
 Private Sub ParseThemeLengthToDip(sValue As String, fDefaultDipValue As Float) As Float
@@ -4638,27 +4740,146 @@ End Sub
 Public Sub ApplyThemeToPage(sThemeName As String, vRootView As B4XView)
     ' 1. Update the global state
     SetActiveTheme(sThemeName)
-    
+
+    ' Track this pass so composite components can refresh detached children
+    ' without causing a second refresh if those children are also in the tree.
+    If ThemeUpdatedViews.IsInitialized = False Then
+        ThemeUpdatedViews.Initialize
+    Else
+        ThemeUpdatedViews.Clear
+    End If
+    IsApplyingTheme = True
+
     ' 2. Cascade the update to all views on the page
-    UpdateThemeRecursive(vRootView)
+    Try
+        UpdateThemeRecursive(vRootView)
+    Catch
+        If B4XDaisyApp.DebugLogs Then Log("B4XDaisyVariants.ApplyThemeToPage: " & LastException.Message)
+    End Try
+
+    IsApplyingTheme = False
+    ThemeUpdatedViews.Clear
 End Sub
 
-Private Sub UpdateThemeRecursive(vParent As B4XView)
-    For i = 0 To vParent.NumberOfViews - 1
-        Dim v As B4XView = vParent.GetView(i)
-        
-        ' Check if this view is a Daisy component wrapper
-        If v.Tag <> Null And v.Tag Is Object Then
-            ' Duck-typing: Check if the custom class instance has an UpdateTheme method
-            If xui.SubExists(v.Tag, "UpdateTheme", 0) Then
-                CallSub(v.Tag, "UpdateTheme")
+' Strict page-theme application. Unknown or incomplete themes are rejected
+' without changing the active theme or touching the supplied view tree.
+Public Sub TryApplyThemeToPage(sThemeName As String, vRootView As B4XView) As Boolean
+	If vRootView.IsInitialized = False Then Return False
+	If TrySetActiveTheme(sThemeName) = False Then Return False
+	ApplyThemeToPage(ActiveThemeName, vRootView)
+	Return True
+End Sub
+
+' Registers a theme-aware component without occupying or inspecting View.Tag.
+' Call this from the component's DesignerCreateView after mBase is assigned.
+Public Sub RegisterThemeComponent(vView As B4XView, oComponent As Object) As Boolean
+    If vView.IsInitialized = False Or oComponent = Null Then Return False
+    If xui.SubExists(oComponent, "UpdateTheme", 0) = False Then Return False
+    If ThemeComponents.IsInitialized = False Then ThemeComponents.Initialize
+
+    ' Re-registration of the same view updates the instance rather than adding duplicates.
+    For i = 0 To ThemeComponents.Size - 1
+        Dim entry As Map = ThemeComponents.Get(i)
+        Dim registeredView As B4XView = entry.Get("View")
+        If registeredView = vView Then
+            entry.Put("Component", oComponent)
+            Return True
+        End If
+    Next
+
+    ThemeComponents.Add(CreateMap("View": vView, "Component": oComponent))
+    Return True
+End Sub
+
+' Removes one component from the registry. Call before permanently removing a
+' component view when it is not being removed as part of an entire page.
+Public Sub UnregisterThemeComponent(vView As B4XView)
+    If ThemeComponents.IsInitialized = False Then Return
+    If ThemeComponents.Size = 0 Or vView.IsInitialized = False Then Return
+
+    ' Remove matching entries first. Optional cleanup hooks can unregister
+    ' additional detached children and therefore mutate the same registry.
+    Dim removedComponents As List
+    removedComponents.Initialize
+    For i = ThemeComponents.Size - 1 To 0 Step -1
+        Dim entry As Map = ThemeComponents.Get(i)
+        Dim registeredView As B4XView = entry.Get("View")
+        If registeredView = vView Then
+            removedComponents.Add(entry.Get("Component"))
+            ThemeComponents.RemoveAt(i)
+        End If
+    Next
+
+    For Each component As Object In removedComponents
+        If component <> Null And xui.SubExists(component, "OnThemeUnregister", 0) Then
+            CallSub(component, "OnThemeUnregister")
+        End If
+    Next
+End Sub
+
+' Removes all registered components contained in a page/root before that page
+' is discarded. This prevents the process-wide registry retaining old pages.
+Public Sub UnregisterThemePage(vRootView As B4XView)
+    If vRootView.IsInitialized = False Then Return
+    UnregisterThemeTree(vRootView)
+End Sub
+
+Private Sub UnregisterThemeTree(vCurrent As B4XView)
+    If vCurrent.IsInitialized = False Then Return
+    UnregisterThemeComponent(vCurrent)
+    If vCurrent.NumberOfViews = 0 Then Return
+    For i = vCurrent.NumberOfViews - 1 To 0 Step -1
+        Dim v As B4XView = vCurrent.GetView(i)
+        UnregisterThemeTree(v)
+    Next
+End Sub
+
+' Updates a registered component once per ApplyThemeToPage pass. Composite
+' components can use this for children that are temporarily detached from the tree.
+' Refreshes a component subtree even when its root is detached from the page tree.
+' Composite controls use this for cached/hidden content such as inactive tab pages.
+Public Sub UpdateThemeTree(vRootView As B4XView)
+	If vRootView.IsInitialized = False Then Return
+	UpdateThemeRecursive(vRootView)
+End Sub
+
+Public Sub UpdateThemeComponent(vView As B4XView)
+    If vView.IsInitialized = False Then Return
+    If ThemeComponents.IsInitialized = False Then Return
+
+    If IsApplyingTheme Then
+        If ThemeUpdatedViews.IsInitialized = False Then ThemeUpdatedViews.Initialize
+        For Each updatedView As B4XView In ThemeUpdatedViews
+            If updatedView = vView Then Return
+        Next
+    End If
+
+    For i = 0 To ThemeComponents.Size - 1
+        Dim entry As Map = ThemeComponents.Get(i)
+        Dim registeredView As B4XView = entry.Get("View")
+        If registeredView = vView Then
+            ' Mark before invoking user code to protect against re-entrant refreshes.
+            If IsApplyingTheme Then ThemeUpdatedViews.Add(vView)
+            Dim component As Object = entry.Get("Component")
+            If component <> Null And xui.SubExists(component, "UpdateTheme", 0) Then
+                Try
+                    CallSub(component, "UpdateTheme")
+                Catch
+                    If B4XDaisyApp.DebugLogs Then Log("B4XDaisyVariants.UpdateThemeComponent: " & LastException.Message)
+                End Try
             End If
+            Return
         End If
-        
-        ' Recursively search children (for panels, layouts, etc)
-        If v.NumberOfViews > 0 Then
-            UpdateThemeRecursive(v)
-        End If
+    Next
+End Sub
+
+Private Sub UpdateThemeRecursive(vCurrent As B4XView)
+    If vCurrent.IsInitialized = False Then Return
+    UpdateThemeComponent(vCurrent)
+
+    For i = 0 To vCurrent.NumberOfViews - 1
+        Dim v As B4XView = vCurrent.GetView(i)
+        UpdateThemeRecursive(v)
     Next
 End Sub
 

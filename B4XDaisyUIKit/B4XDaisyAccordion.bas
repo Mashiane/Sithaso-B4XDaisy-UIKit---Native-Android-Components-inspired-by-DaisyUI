@@ -62,6 +62,7 @@ End Sub
 ''' </summary>
 Public Sub DesignerCreateView(oBase As Object, lblLbl As Label, mProps As Map)
     mBase = oBase
+    B4XDaisyVariants.RegisterThemeComponent(mBase, Me)
     If mTag = Null Then mTag = mBase.Tag
     mBase.Tag = Me
     mBase.Color = xui.Color_Transparent
@@ -91,9 +92,8 @@ End Sub
 ''' </summary>
 Public Sub UpdateTheme
     If mBase.IsInitialized = False Then Return
-    For Each item As B4XDaisyCollapse In mItems
-        item.UpdateTheme
-    Next
+    ' Child Collapse instances are registered independently and are visited
+    ' by the page traversal. Refresh only this component to avoid double updates.
     Refresh
 End Sub
 

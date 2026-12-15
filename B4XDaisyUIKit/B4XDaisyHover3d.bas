@@ -134,6 +134,7 @@ End Sub
 ''' </summary>
 Public Sub DesignerCreateView(oBase As Object, lblLbl As Label, mProps As Map)
     mBase = oBase
+    B4XDaisyVariants.RegisterThemeComponent(mBase, Me)
     If mTag = Null Then
         mTag = mBase.Tag
     End If

@@ -114,6 +114,7 @@ End Sub
 
 Public Sub DesignerCreateView(oBase As Object, lblLbl As Label, mProps As Map)
 	mBase = oBase
+	B4XDaisyVariants.RegisterThemeComponent(mBase, Me)
 	If mTag = Null Then mTag = mBase.Tag
 	mBase.Tag = Me
 	mBase.Color = xui.Color_Transparent
@@ -265,8 +266,8 @@ Public Sub View As B4XView
 	Return mBase
 End Sub
 Public Sub setTag(oValue As Object)
+	' Keep the public component Tag separate from the native view's internal Tag.
 	mTag = oValue
-	If mBase.IsInitialized Then mBase.Tag = oValue
 End Sub
 
 Public Sub getTag As Object
@@ -496,6 +497,12 @@ End Sub
 
 Public Sub Refresh
 	If mBase.IsInitialized Then Base_Resize(mBase.Width, mBase.Height)
+End Sub
+
+Public Sub UpdateTheme
+	If mBase.IsInitialized = False Then Return
+	' Reapply the token-driven OTP box, separator, label and hint styling in place.
+	Refresh
 End Sub
 
 Public Sub GetComputedHeight As Int

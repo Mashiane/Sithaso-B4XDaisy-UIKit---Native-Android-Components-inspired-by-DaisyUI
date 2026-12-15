@@ -134,6 +134,7 @@ End Sub
 ' Designer entry point.
 Public Sub DesignerCreateView(oBase As Object, lblLbl As Label, mProps As Map)
     mBase = oBase
+    B4XDaisyVariants.RegisterThemeComponent(mBase, Me)
     If mTag = Null Then mTag = mBase.Tag
     mBase.Tag = Me
     mBase.Color = xui.Color_Transparent

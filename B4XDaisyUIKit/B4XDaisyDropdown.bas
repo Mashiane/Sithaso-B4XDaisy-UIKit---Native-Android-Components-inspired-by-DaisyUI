@@ -77,6 +77,7 @@ End Sub
 
 Public Sub DesignerCreateView(oBase As Object, lblLbl As Label, mProps As Map)
     mBase = oBase
+    B4XDaisyVariants.RegisterThemeComponent(mBase, Me)
     If mTag = Null Then mTag = mBase.Tag
     mBase.Tag = Me
     mBase.Color = xui.Color_Transparent
@@ -965,8 +966,19 @@ End Sub
 Public Sub UpdateTheme
     If mBase.IsInitialized = False Then Return
     EnsureMenu
-    mMenu.UpdateTheme
+    ' The menu may be detached while closed. The registry updates it directly
+    ' and deduplicates the call if the page traversal also reaches the menu.
+    Dim menuView As B4XView = mMenu.View
+    If menuView.IsInitialized Then B4XDaisyVariants.UpdateThemeComponent(menuView)
     Refresh
+End Sub
+
+' Called by the theme registry when this dropdown is removed with its page.
+' Its menu is detached while closed, so it is not reachable from the page root.
+Public Sub OnThemeUnregister
+    If mMenu.IsInitialized = False Then Return
+    Dim menuView As B4XView = mMenu.View
+    If menuView.IsInitialized Then B4XDaisyVariants.UnregisterThemePage(menuView)
 End Sub
 
 Public Sub GetComputedHeight As Int

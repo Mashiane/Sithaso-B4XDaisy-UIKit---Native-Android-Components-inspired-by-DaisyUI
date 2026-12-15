@@ -102,6 +102,7 @@ End Sub
 
 Public Sub DesignerCreateView(oBase As Object, lblLbl As Label, mProps As Map)
     mBase = oBase
+    B4XDaisyVariants.RegisterThemeComponent(mBase, Me)
     If mTag = Null Then mTag = mBase.Tag
     mBase.Tag = Me
     ' Normalize the base background so designer/drawer colors do not leak through
@@ -467,6 +468,12 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
     inResize = False
 End Sub
 
+
+' Re-resolves all theme-dependent styles without recreating the component.
+Public Sub UpdateTheme
+    If mBase.IsInitialized = False Then Return
+    Refresh
+End Sub
 
 Public Sub Refresh
     If mBase.IsInitialized = False Then Return

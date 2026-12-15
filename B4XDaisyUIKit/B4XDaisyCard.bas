@@ -72,6 +72,7 @@ End Sub
 
 Public Sub DesignerCreateView(oBase As Object, lblLbl As Label, mProps As Map)
 	mBase = oBase
+	B4XDaisyVariants.RegisterThemeComponent(mBase, Me)
 	If mTag = Null Then mTag = mBase.Tag
 	mBase.Tag = Me
 	mBase.Color = xui.Color_Transparent
@@ -140,6 +141,12 @@ Private Sub ApplyDesignerProps(mProps As Map)
 	mRounded = NormalizeRounded(B4XDaisyVariants.GetPropString(mProps, "Rounded", mRounded))
 	mShadow = B4XDaisyVariants.NormalizeShadow(B4XDaisyVariants.GetPropString(mProps, "Shadow", mShadow))
 	mVisible = B4XDaisyVariants.GetPropBool(mProps, "Visible", mVisible)
+End Sub
+
+' Re-resolves all theme-dependent styles without recreating the component.
+Public Sub UpdateTheme
+    If mBase.IsInitialized = False Then Return
+    Refresh
 End Sub
 
 Public Sub Refresh
