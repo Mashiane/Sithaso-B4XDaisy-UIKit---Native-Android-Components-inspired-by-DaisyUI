@@ -80,6 +80,25 @@ Private Sub RenderExamples
         "End Sub"
     y = y + 300dip
 
+    y = pageScroll.AddSectionTitle("B4X · User-defined types and declarations", y, False)
+    Dim bxTypes As B4XDaisyCodeView
+    bxTypes.Initialize(Me, "bxTypes")
+    bxTypes.AddToParent(pnlHost, pad, y, w, 260dip)
+    bxTypes.Language = "b4x"
+    bxTypes.Theme = "daisyui"
+    bxTypes.Code = "Sub Process_Globals" & CRLF & _
+        "    Type TPerson (Name As String, Age As Int)" & CRLF & _
+        "    Private currentPerson As TPerson" & CRLF & _
+        "End Sub" & CRLF & CRLF & _
+        "Sub SavePerson(person As TPerson, retryCount As Int)" & CRLF & _
+        "    Dim backup As TPerson" & CRLF & _
+        "    backup = person" & CRLF & _
+        "    For Each item As TPerson In people" & CRLF & _
+        "        Log(item.Name)" & CRLF & _
+        "    Next" & CRLF & _
+        "End Sub"
+    y = y + 280dip
+
     y = pageScroll.AddSectionTitle("JSON · DaisyUI active theme", y, False)
     Dim json As B4XDaisyCodeView
     json.Initialize(Me, "json")
