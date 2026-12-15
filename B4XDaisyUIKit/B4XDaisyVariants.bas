@@ -4669,16 +4669,23 @@ End Sub
 ' component view when it is not being removed as part of an entire page.
 Public Sub UnregisterThemeComponent(vView As B4XView)
     If ThemeComponents.IsInitialized = False Then Return
-    If vView.IsInitialized = False Then Return
+    If ThemeComponents.Size = 0 Or vView.IsInitialized = False Then Return
+
+    ' Remove matching entries first. Optional cleanup hooks can unregister
+    ' additional detached children and therefore mutate the same registry.
+    Dim removedComponents As List
+    removedComponents.Initialize
     For i = ThemeComponents.Size - 1 To 0 Step -1
         Dim entry As Map = ThemeComponents.Get(i)
         If entry.Get("View") = vView Then
-            Dim component As Object = entry.Get("Component")
-            ' Optional hook for composites that own detached theme-aware children.
-            If component <> Null And xui.SubExists(component, "OnThemeUnregister", 0) Then
-                CallSub(component, "OnThemeUnregister")
-            End If
+            removedComponents.Add(entry.Get("Component"))
             ThemeComponents.RemoveAt(i)
+        End If
+    Next
+
+    For Each component As Object In removedComponents
+        If component <> Null And xui.SubExists(component, "OnThemeUnregister", 0) Then
+            CallSub(component, "OnThemeUnregister")
         End If
     Next
 End Sub
@@ -4693,6 +4700,7 @@ End Sub
 Private Sub UnregisterThemeTree(vCurrent As B4XView)
     If vCurrent.IsInitialized = False Then Return
     UnregisterThemeComponent(vCurrent)
+    If vCurrent.NumberOfViews = 0 Then Return
     For i = vCurrent.NumberOfViews - 1 To 0 Step -1
         Dim v As B4XView = vCurrent.GetView(i)
         UnregisterThemeTree(v)
