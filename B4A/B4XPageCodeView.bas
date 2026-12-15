@@ -60,12 +60,12 @@ Private Sub RenderExamples
         "End Sub"
     y = y + 270dip
 
-    y = pageScroll.AddSectionTitle("JSON · Light", y, False)
+    y = pageScroll.AddSectionTitle("JSON · DaisyUI active theme", y, False)
     Dim json As B4XDaisyCodeView
     json.Initialize(Me, "json")
     json.AddToParent(pnlHost, pad, y, w, 190dip)
     json.Language = "json"
-    json.Theme = "light"
+    json.Theme = "daisyui"
     json.Code = "{" & CRLF & _
         "    " & Chr(34) & "name" & Chr(34) & ": " & Chr(34) & "B4XDaisyCodeView" & Chr(34) & "," & CRLF & _
         "    " & Chr(34) & "native" & Chr(34) & ": true," & CRLF & _
