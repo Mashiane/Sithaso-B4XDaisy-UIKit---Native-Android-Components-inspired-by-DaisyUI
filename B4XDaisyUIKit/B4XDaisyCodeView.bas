@@ -78,7 +78,7 @@ Sub Class_Globals
     Private mContentWidth As Int
     Private mContentHeight As Int
     Private mLineCount As Int
-    Private mCodeLines As List
+    Private mCodeLines() As String
     Private mTokenLines As List
     Private mInRefresh As Boolean
 End Sub
@@ -253,11 +253,12 @@ Private Sub DrawCode
     mLineNumberFont = xui.CreateFont(Typeface.MONOSPACE, 10)
     Dim normalized As String = mCode.Replace(CRLF, Chr(10)).Replace(CR, Chr(10))
     mCodeLines = Regex.Split(Chr(10), normalized)
-    If mCodeLines.IsInitialized = False Or mCodeLines.Size = 0 Then
-        mCodeLines.Initialize
-        mCodeLines.Add("")
+    If mCodeLines.Length = 0 Then
+        Dim emptyLines(1) As String
+        emptyLines(0) = ""
+        mCodeLines = emptyLines
     End If
-    mLineCount = mCodeLines.Size
+    mLineCount = mCodeLines.Length
     mTokenLines = mTokenizer.Tokenize(mCode, mLanguage)
 
     Dim gutterDigits As Int = mLineCount.ToString.Length
