@@ -387,6 +387,8 @@ End Sub
 #Region Public API
 Public Sub SetCode(Source As String)
     mCode = Source
+    If mVScroll.IsInitialized Then mVScroll.ScrollPosition = 0
+    If mHScroll.IsInitialized Then mHScroll.ScrollPosition = 0
     DrawCode
 End Sub
 
@@ -488,7 +490,7 @@ End Sub
 
 Public Sub ScrollToLine(LineNumber As Int)
     If mVScroll.IsInitialized = False Then Return
-    Dim target As Int = Max(0, (LineNumber - 1) * mLineHeight)
+    Dim target As Int = Max(0, mPadding + (LineNumber - 1) * mLineHeight)
     mVScroll.ScrollPosition = target
 End Sub
 
