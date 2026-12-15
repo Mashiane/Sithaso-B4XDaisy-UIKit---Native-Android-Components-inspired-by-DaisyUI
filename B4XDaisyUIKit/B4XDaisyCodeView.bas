@@ -157,7 +157,14 @@ Private Sub BuildView
 
     mHScroll.Initialize(0, "")
     mSurface.AddView(mHScroll, 0, mHeaderHeight, mBase.Width, Max(1dip, mBase.Height - mHeaderHeight))
+    Dim joH As JavaObject = mHScroll
+    joH.RunMethod("setHorizontalScrollBarEnabled", Array(False))
+    joH.RunMethod("setVerticalScrollBarEnabled", Array(False))
+
     mVScroll.Initialize(0)
+    Dim joV As JavaObject = mVScroll
+    joV.RunMethod("setVerticalScrollBarEnabled", Array(False))
+    joV.RunMethod("setHorizontalScrollBarEnabled", Array(False))
     mHScroll.Panel.AddView(mVScroll, 0, 0, mBase.Width, Max(1dip, mBase.Height - mHeaderHeight))
 
     Dim drawPanel As Panel
@@ -295,9 +302,11 @@ Private Sub DrawCode
 
     ' The outer HorizontalScrollView owns the content width. The inner ScrollView
     ' owns vertical movement. This avoids WebView and keeps both axes native.
-    mHScroll.Panel.SetLayoutAnimated(0, 0, 0, mContentWidth, viewportHeight)
+    mHScroll.Panel.Width = mContentWidth
+    mHScroll.Panel.Height = viewportHeight
     mVScroll.SetLayoutAnimated(0, 0, 0, mContentWidth, viewportHeight)
-    mVScroll.Panel.SetLayoutAnimated(0, 0, 0, mContentWidth, mContentHeight)
+    mVScroll.Panel.Width = mContentWidth
+    mVScroll.Panel.Height = mContentHeight
     mDrawPanel.SetLayoutAnimated(0, 0, 0, mContentWidth, mContentHeight)
     mDrawPanel.Color = cBackground
 
