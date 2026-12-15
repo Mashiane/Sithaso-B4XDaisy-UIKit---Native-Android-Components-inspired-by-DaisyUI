@@ -106,7 +106,7 @@ Private Sub TokenizeLine(Line As String, Language As String) As List
                 mTripleQuote = ""
             End If
             kind = "string"
-        Else If IsB4XLanguage(lang) And ch = "#" Then
+        Else If IsB4XLanguage(lang) And ch = "#" And IsB4XDirectiveStart(Line, i) Then
             value = Line.SubString(i)
             i = Line.Length
             kind = "keyword"
@@ -210,6 +210,14 @@ Private Sub TokenizeLine(Line As String, Language As String) As List
         AddToken(result, value, kind)
     Loop
     Return result
+End Sub
+
+Private Sub IsB4XDirectiveStart(Line As String, Position As Int) As Boolean
+    For p = 0 To Position - 1
+        Dim ch As String = Line.SubString2(p, p + 1)
+        If ch <> " " And ch <> Chr(9) Then Return False
+    Next
+    Return True
 End Sub
 
 Private Sub IsLineCommentStart(Line As String, Position As Int, Language As String) As Boolean
