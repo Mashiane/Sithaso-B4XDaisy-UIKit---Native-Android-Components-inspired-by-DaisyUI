@@ -4653,7 +4653,11 @@ Public Sub ApplyThemeToPage(sThemeName As String, vRootView As B4XView)
     IsApplyingTheme = True
 
     ' 2. Cascade the update to all views on the page
-    UpdateThemeRecursive(vRootView)
+    Try
+        UpdateThemeRecursive(vRootView)
+    Catch
+        If B4XDaisyApp.DebugLogs Then Log("B4XDaisyVariants.ApplyThemeToPage: " & LastException.Message)
+    End Try
 
     IsApplyingTheme = False
     ThemeUpdatedViews.Clear
