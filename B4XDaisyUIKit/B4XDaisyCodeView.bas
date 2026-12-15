@@ -274,6 +274,7 @@ End Sub
 Private Sub DrawCode
     If mCanvasReady = False Or mBase.IsInitialized = False Then Return
 
+    mLineHeight = Max(mLineHeight, Ceil(mFontSize * 1.4))
     mCodeFont = xui.CreateFont(mTypeface, mFontSize)
     mLineNumberFont = xui.CreateFont(Typeface.MONOSPACE, 10)
     Dim normalized As String = mCode.Replace(CRLF, Chr(10)).Replace(CR, Chr(10))
