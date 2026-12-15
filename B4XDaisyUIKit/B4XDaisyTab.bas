@@ -486,6 +486,14 @@ End Sub
 Public Sub UpdateTheme
     If mBase.IsInitialized = False Then Return
     Refresh
+    ' Inactive tab content panels are intentionally detached from pnlContentHost.
+    ' Refresh their registered descendants as well, so switching tabs later does
+    ' not reveal controls that still carry colours from the previous theme.
+    If mContentPanels.IsInitialized Then
+        For Each contentPanel As B4XView In mContentPanels
+            B4XDaisyVariants.UpdateThemeTree(contentPanel)
+        Next
+    End If
 End Sub
 
 Public Sub RemoveViewFromParent
