@@ -265,8 +265,8 @@ Public Sub View As B4XView
 	Return mBase
 End Sub
 Public Sub setTag(oValue As Object)
+	' Keep the public component Tag separate from the native view's internal Tag.
 	mTag = oValue
-	If mBase.IsInitialized Then mBase.Tag = oValue
 End Sub
 
 Public Sub getTag As Object
