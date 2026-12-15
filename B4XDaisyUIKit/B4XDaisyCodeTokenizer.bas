@@ -139,7 +139,8 @@ Private Sub TokenizeLine(Line As String, Language As String) As List
             kind = "number"
         Else If IsIdentifierStart(ch) Then
             i = i + 1
-            Do While i < Line.Length And IsIdentifierPart(Line.SubString2(i, i + 1))
+            Do While i < Line.Length
+                If IsIdentifierPart(Line.SubString2(i, i + 1)) = False Then Exit
                 i = i + 1
             Loop
             value = Line.SubString2(start, i)
