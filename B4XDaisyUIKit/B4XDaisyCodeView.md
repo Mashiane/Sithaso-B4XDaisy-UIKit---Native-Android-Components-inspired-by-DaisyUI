@@ -76,6 +76,34 @@ The tokenizer currently contains initial lexical rules for B4X/Basic, Java, Kotl
 
 This is a lightweight lexical highlighter, not a compiler or full grammar implementation. Nested language grammars, embedded languages, full escape semantics, regular-expression literals, JSX/TSX, and language-specific edge cases remain future work. B4X is the first-class target and should receive the strongest regression coverage.
 
+## B4X tokenizer behaviour
+
+The B4X-family tokenizer profile is case-insensitive and recognises the common B4X language aliases: `b4x`, `b4a`, `b4i`, `b4j`, `b4r`, and `basic`.
+
+Current B4X-specific lexical handling includes:
+
+- B4X line comments beginning with an apostrophe, while preserving apostrophes inside quoted strings.
+- Preprocessor/directive lines beginning with `#`, classified as directive-like keywords.
+- B4X block/declaration/control keywords, including `Sub`, `End`, `Dim`, `If`, `For`, `Select`, `Try`, `Catch`, `Type`, `Public`, `Private`, and related terms.
+- Boolean/null-like literals and `Me` classified separately from ordinary keywords.
+- Built-in B4X types such as `String`, `Int`, `Long`, `Double`, `Boolean`, `Object`, `List`, and `Map`.
+- User-defined type names classified as types when they follow `As`, `New`, or `Type`.
+- C-style block comments are not applied to B4X-family source, avoiding false comment regions for syntax that does not use that comment form.
+
+This remains lexical highlighting, not semantic symbol resolution. A custom type name is only contextually recognised in the supported declaration positions; the tokenizer does not inspect project modules or library metadata.
+
+### B4X regression examples
+
+The B4X tokenizer should be checked against examples containing:
+
+- `Sub ... End Sub`, `If ... Else If ... End If`, `For Each ... Next`, `Select Case`, and `Try ... Catch ... End Try`.
+- `Dim` declarations using built-in and user-defined types.
+- `Type` declarations and `New` expressions.
+- Apostrophe comments after code and apostrophes inside string literals.
+- Multiline strings where supported by the language construct being displayed.
+- `#If`, `#Else If`, `#Else`, `#End If`, `#Region`, and `#End Region`.
+- Mixed-case spellings of B4X keywords and built-in types.
+
 ## Current development status
 
 Prototype implementation is in progress on branch `feature/b4xdaisycodeview`.
