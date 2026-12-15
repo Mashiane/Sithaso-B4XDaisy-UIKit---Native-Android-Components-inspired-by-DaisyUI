@@ -640,8 +640,8 @@ Public Sub getVariant As String
 End Sub
 
 Public Sub setTag(oTag As Object)
+	' Keep the public component Tag separate from the native view's internal Tag.
 	mTag = oTag
-	If mBase.IsInitialized Then mBase.Tag = oTag
 End Sub
 
 Public Sub getTag As Object
