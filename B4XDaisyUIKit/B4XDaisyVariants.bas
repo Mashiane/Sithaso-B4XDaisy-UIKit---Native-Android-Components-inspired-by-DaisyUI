@@ -4655,7 +4655,8 @@ Public Sub RegisterThemeComponent(vView As B4XView, oComponent As Object) As Boo
     ' Re-registration of the same view updates the instance rather than adding duplicates.
     For i = 0 To ThemeComponents.Size - 1
         Dim entry As Map = ThemeComponents.Get(i)
-        If entry.Get("View") = vView Then
+        Dim registeredView As B4XView = entry.Get("View")
+        If registeredView = vView Then
             entry.Put("Component", oComponent)
             Return True
         End If
@@ -4714,7 +4715,8 @@ Private Sub UpdateThemeRecursive(vCurrent As B4XView)
     If ThemeComponents.IsInitialized Then
         For i = 0 To ThemeComponents.Size - 1
             Dim entry As Map = ThemeComponents.Get(i)
-            If entry.Get("View") = vCurrent Then
+            Dim registeredView As B4XView = entry.Get("View")
+            If registeredView = vCurrent Then
                 Dim component As Object = entry.Get("Component")
                 If component <> Null And xui.SubExists(component, "UpdateTheme", 0) Then
                     CallSub(component, "UpdateTheme")
