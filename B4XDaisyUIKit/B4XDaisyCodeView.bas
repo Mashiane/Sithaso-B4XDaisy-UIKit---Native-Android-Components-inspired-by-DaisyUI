@@ -6,7 +6,7 @@ Version=13.4
 @EndOfDesignText@
 #Event: Copy
 #DesignerProperty: Key: Language, DisplayName: Language, FieldType: String, DefaultValue: javascript, Description: Source language (javascript, b4x, java, json, xml, sql, python, php, css, html, bash).
-#DesignerProperty: Key: Theme, DisplayName: Theme, FieldType: String, DefaultValue: dark, List: dark|light|dracula|monokai|github, Description: Syntax and surface theme.
+#DesignerProperty: Key: Theme, DisplayName: Theme, FieldType: String, DefaultValue: daisyui, List: daisyui|dark|light|dracula|monokai|github, Description: Syntax and surface theme.
 #DesignerProperty: Key: ShowHeader, DisplayName: Show Header, FieldType: Boolean, DefaultValue: True, Description: Show mockup-code header.
 #DesignerProperty: Key: ShowLineNumbers, DisplayName: Show Line Numbers, FieldType: Boolean, DefaultValue: True, Description: Show line-number gutter.
 #DesignerProperty: Key: ShowCopyButton, DisplayName: Show Copy Button, FieldType: Boolean, DefaultValue: True, Description: Show copy action in header.
@@ -29,7 +29,7 @@ Sub Class_Globals
 
     Private mCode As String = ""
     Private mLanguage As String = "javascript"
-    Private mTheme As String = "dark"
+    Private mTheme As String = "daisyui"
     Private mShowHeader As Boolean = True
     Private mShowLineNumbers As Boolean = True
     Private mShowCopyButton As Boolean = True
@@ -171,22 +171,28 @@ End Sub
 #Region Theme
 Private Sub ApplyTheme
     Dim themeName As String = mTheme.ToLowerCase
-    Dim dark As Boolean = (themeName = "dark" Or themeName = "dracula" Or themeName = "monokai")
-    If themeName = "github" Then dark = False
+    Dim dark As Boolean = False
 
-    ' Use the active DaisyUI palette for the standard light/dark themes.
-    If themeName = "light" Or themeName = "dark" Then
-        cBackground = B4XDaisyVariants.GetTokenColor("--color-base-100", IIf(dark, 0xFF191E24, 0xFFFFFFFF))
-        cHeader = B4XDaisyVariants.GetTokenColor("--color-base-200", IIf(dark, 0xFF11161C, 0xFFF0F1F3))
-        cForeground = B4XDaisyVariants.GetTokenColor("--color-base-content", IIf(dark, 0xFFE5E7EB, 0xFF30343B))
-        cBorder = B4XDaisyVariants.GetTokenColor("--color-base-300", IIf(dark, 0xFF303943, 0xFFD5D9DE))
-    Else If themeName = "dracula" Then
-        cBackground = 0xFF282A36 : cHeader = 0xFF21222C : cForeground = 0xFFF8F8F2 : cBorder = 0xFF44475A
-    Else If themeName = "monokai" Then
-        cBackground = 0xFF272822 : cHeader = 0xFF1E1F1C : cForeground = 0xFFF8F8F2 : cBorder = 0xFF49483E
-    Else
-        cBackground = 0xFFFFFFFF : cHeader = 0xFFF1F3F5 : cForeground = 0xFF24292F : cBorder = 0xFFD0D7DE
-    End If
+    Select Case themeName
+        Case "daisyui"
+            ' Follow the active B4XDaisyVariants / ThemeController palette.
+            cBackground = B4XDaisyVariants.GetTokenColor("--color-base-100", 0xFFFFFFFF)
+            cHeader = B4XDaisyVariants.GetTokenColor("--color-base-200", 0xFFF0F1F3)
+            cForeground = B4XDaisyVariants.GetTokenColor("--color-base-content", 0xFF30343B)
+            cBorder = B4XDaisyVariants.GetTokenColor("--color-base-300", 0xFFD5D9DE)
+            dark = IsDarkColor(cBackground)
+        Case "dark"
+            dark = True
+            cBackground = 0xFF191E24 : cHeader = 0xFF11161C : cForeground = 0xFFE5E7EB : cBorder = 0xFF303943
+        Case "dracula"
+            dark = True
+            cBackground = 0xFF282A36 : cHeader = 0xFF21222C : cForeground = 0xFFF8F8F2 : cBorder = 0xFF44475A
+        Case "monokai"
+            dark = True
+            cBackground = 0xFF272822 : cHeader = 0xFF1E1F1C : cForeground = 0xFFF8F8F2 : cBorder = 0xFF49483E
+        Case Else
+            cBackground = 0xFFFFFFFF : cHeader = 0xFFF1F3F5 : cForeground = 0xFF24292F : cBorder = 0xFFD0D7DE
+    End Select
 
     cGutter = IIf(dark, 0xFF202832, 0xFFF4F5F6)
     cGutterText = IIf(dark, 0xFF89939F, 0xFF858C95)
@@ -213,6 +219,16 @@ Private Sub ApplyTheme
     If mDot2.IsInitialized Then mDot2.SetColorAndBorder(0xFFFFBD2E, 0, 0xFFFFBD2E, 100dip)
     If mDot3.IsInitialized Then mDot3.SetColorAndBorder(0xFF28C840, 0, 0xFF28C840, 100dip)
     UpdateHeader
+End Sub
+
+Private Sub IsDarkColor(Value As Int) As Boolean
+    Dim colorClass As JavaObject
+    colorClass.InitializeStatic("android.graphics.Color")
+    Dim red As Int = colorClass.RunMethod("red", Array(Value))
+    Dim green As Int = colorClass.RunMethod("green", Array(Value))
+    Dim blue As Int = colorClass.RunMethod("blue", Array(Value))
+    Dim luminance As Float = (0.299 * red + 0.587 * green + 0.114 * blue) / 255
+    Return luminance < 0.5
 End Sub
 
 Private Sub UpdateHeader
