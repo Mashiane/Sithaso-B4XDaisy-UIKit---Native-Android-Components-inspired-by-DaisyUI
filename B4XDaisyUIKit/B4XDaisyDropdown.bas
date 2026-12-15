@@ -966,8 +966,8 @@ End Sub
 Public Sub UpdateTheme
     If mBase.IsInitialized = False Then Return
     EnsureMenu
-    ' The menu is detached while closed, so it is outside the page traversal.
-    ' Refresh it here only in that state; attached menus are visited by the registry.
+    ' The menu may be detached while closed. The registry updates it directly
+    ' and deduplicates the call if the page traversal also reaches the menu.
     Dim menuView As B4XView = mMenu.View
     If menuView.IsInitialized Then B4XDaisyVariants.UpdateThemeComponent(menuView)
     Refresh
