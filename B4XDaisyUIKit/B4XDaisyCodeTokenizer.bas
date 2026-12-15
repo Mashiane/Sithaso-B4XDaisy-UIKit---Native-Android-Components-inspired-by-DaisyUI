@@ -243,7 +243,9 @@ End Sub
 
 Private Sub GetPreviousWord(Line As String, StartIndex As Int) As String
     Dim p As Int = StartIndex - 1
-    Do While p >= 0 And (Line.SubString2(p, p + 1) = " " Or Line.SubString2(p, p + 1) = Chr(9))
+    Do While p >= 0
+        Dim ch As String = Line.SubString2(p, p + 1)
+        If ch <> " " And ch <> Chr(9) Then Exit
         p = p - 1
     Loop
     Dim finish As Int = p + 1
