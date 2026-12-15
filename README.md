@@ -62,7 +62,7 @@ Browse verified recipes: `B4A/B4XPage*.bas` (89 pages, B4A) + `b4xdaisyuikit-ski
 
 **Core UI:** Avatar · Badge · Button · Card · Checkbox · Radio · Toggle · Input · Select · Textarea · Range · RadialProgress · Progress · Loading · Alert · Hero · Stat · Timeline · Steps · Divider · List · Pagination · Drawer · Dock · Navbar · FAB · Carousel · Collapse · Tabs · Table · Calendar · ChatBubble · ThemeController · Countdown · ColorWheel · Signature · PdfView · CodeBlock · FileInput · OTP · Rating · Skeleton · and 60+ more.
 
-> Includes 4 **banned** layout primitives (FlexItem/FlexLayout/FlexPanel/Grid) - blocked by `b4x-verify` negative guardrails; use `B4XDaisyPageScroll` + `y` cursor instead.
+> **In development:** `B4XDaisyCodeView` — a native Canvas-rendered, read-only source viewer inspired by DaisyUI `mockup-code` (not yet part of a released b4xlib).\n\n> Includes 4 **banned** layout primitives (FlexItem/FlexLayout/FlexPanel/Grid) - blocked by `b4x-verify` negative guardrails; use `B4XDaisyPageScroll` + `y` cursor instead.
 
 ---
 
