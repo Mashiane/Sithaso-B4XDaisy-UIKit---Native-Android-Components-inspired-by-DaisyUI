@@ -357,10 +357,23 @@ End Sub
 
 
 Public Sub SetActiveTheme(sThemeName As String)
+	' Legacy API: unknown names continue to fall back to Light for compatibility.
 	EnsureThemeInitialized
 	Dim key As String = NormalizeThemeName(sThemeName)
 	If Themes.ContainsKey(key) = False Then key = "light"
 	ActiveThemeName = key
+End Sub
+
+' Strict alternative to SetActiveTheme. Returns False and leaves the active
+' theme unchanged when the requested theme is unknown or fails validation.
+Public Sub TrySetActiveTheme(sThemeName As String) As Boolean
+	EnsureThemeInitialized
+	Dim key As String = NormalizeThemeName(sThemeName)
+	If Themes.ContainsKey(key) = False Then Return False
+	Dim validation As Map = ValidateTheme(Themes.Get(key))
+	If validation.Get("Valid") = False Then Return False
+	ActiveThemeName = key
+	Return True
 End Sub
 
 Public Sub GetActiveTheme As String
@@ -374,21 +387,96 @@ Public Sub HasTheme(sThemeName As String) As Boolean
 End Sub
 
 Public Sub RegisterTheme(sThemeName As String, mTokens As Map)
+	' Legacy permissive registration is retained for compatibility.
 	EnsureThemeInitialized
 	If mTokens.IsInitialized = False Then Return
 	Dim key As String = NormalizeThemeName(sThemeName)
 	Dim t As Map
 	t.Initialize
 	For Each mk As Object In mTokens.Keys
-		Dim sk As String = mk
-		If sk.StartsWith("--") Then
-			t.Put(sk.ToLowerCase, mTokens.Get(mk))
-		Else
-			t.Put(sk, mTokens.Get(mk))
-		End If
+		Dim sk As String = NormalizeTokenKey(mk)
+		t.Put(sk, mTokens.Get(mk))
 	Next
 	t.Put("--theme-name", key)
 	Themes.Put(key, t)
+End Sub
+
+' Registers a complete theme only when its required semantic colour tokens
+' are present and contain numeric ARGB values.
+Public Sub TryRegisterTheme(sThemeName As String, mTokens As Map) As Boolean
+	Dim validation As Map = ValidateTheme(mTokens)
+	If validation.Get("Valid") = False Then Return False
+	RegisterTheme(sThemeName, mTokens)
+	Return True
+End Sub
+
+' Returns a structured validation result:
+' Valid, MissingTokens, InvalidTokens and Warnings.
+' The 20 semantic colour tokens are required. Geometry/effect tokens are optional.
+Public Sub ValidateTheme(mTokens As Map) As Map
+	Dim result As Map
+	result.Initialize
+	Dim missing As List
+	missing.Initialize
+	Dim invalid As List
+	invalid.Initialize
+	Dim warnings As List
+	warnings.Initialize
+
+	If mTokens.IsInitialized = False Then
+		missing.Add("theme token map is not initialized")
+		result.Put("Valid", False)
+		result.Put("MissingTokens", missing)
+		result.Put("InvalidTokens", invalid)
+		result.Put("Warnings", warnings)
+		Return result
+	End If
+
+	Dim required() As String = Array As String( _
+		"--color-base-100", "--color-base-200", "--color-base-300", "--color-base-content", _
+		"--color-primary", "--color-primary-content", _
+		"--color-secondary", "--color-secondary-content", _
+		"--color-accent", "--color-accent-content", _
+		"--color-neutral", "--color-neutral-content", _
+		"--color-info", "--color-info-content", _
+		"--color-success", "--color-success-content", _
+		"--color-warning", "--color-warning-content", _
+		"--color-error", "--color-error-content")
+
+	For Each token As String In required
+		Dim key As String = NormalizeTokenKey(token)
+		Dim value As Object
+		If mTokens.ContainsKey(key) Then
+			value = mTokens.Get(key)
+		Else If mTokens.ContainsKey(token.SubString(2)) Then
+			value = mTokens.Get(token.SubString(2))
+		Else
+			missing.Add(key)
+			Continue
+		End If
+		If value Is Int Or value Is Float Or value Is Double Then
+			' Numeric ARGB token accepted.
+		Else
+			invalid.Add(key)
+		End If
+	Next
+
+	Dim optionalTokens() As String = Array As String( _
+		"--radius-selector", "--radius-field", "--radius-box", _
+		"--size-selector", "--size-field", "--spacing", "--border", _
+		"--depth", "--noise")
+	For Each token As String In optionalTokens
+		Dim shortKey As String = token.SubString(2)
+		If mTokens.ContainsKey(token) = False And mTokens.ContainsKey(shortKey) = False Then
+			warnings.Add("Optional token not supplied: " & token)
+		End If
+	Next
+
+	result.Put("Valid", missing.Size = 0 And invalid.Size = 0)
+	result.Put("MissingTokens", missing)
+	result.Put("InvalidTokens", invalid)
+	result.Put("Warnings", warnings)
+	Return result
 End Sub
 
 Public Sub ResolveAssetImage(sFileName As String, sDefaultImage As String) As String
