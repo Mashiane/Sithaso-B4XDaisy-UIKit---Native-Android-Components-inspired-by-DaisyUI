@@ -4678,7 +4678,8 @@ Public Sub UnregisterThemeComponent(vView As B4XView)
     removedComponents.Initialize
     For i = ThemeComponents.Size - 1 To 0 Step -1
         Dim entry As Map = ThemeComponents.Get(i)
-        If entry.Get("View") = vView Then
+        Dim registeredView As B4XView = entry.Get("View")
+        If registeredView = vView Then
             removedComponents.Add(entry.Get("Component"))
             ThemeComponents.RemoveAt(i)
         End If
