@@ -4759,6 +4759,15 @@ Public Sub ApplyThemeToPage(sThemeName As String, vRootView As B4XView)
     ThemeUpdatedViews.Clear
 End Sub
 
+' Strict page-theme application. Unknown or incomplete themes are rejected
+' without changing the active theme or touching the supplied view tree.
+Public Sub TryApplyThemeToPage(sThemeName As String, vRootView As B4XView) As Boolean
+	If vRootView.IsInitialized = False Then Return False
+	If TrySetActiveTheme(sThemeName) = False Then Return False
+	ApplyThemeToPage(ActiveThemeName, vRootView)
+	Return True
+End Sub
+
 ' Registers a theme-aware component without occupying or inspecting View.Tag.
 ' Call this from the component's DesignerCreateView after mBase is assigned.
 Public Sub RegisterThemeComponent(vView As B4XView, oComponent As Object) As Boolean
