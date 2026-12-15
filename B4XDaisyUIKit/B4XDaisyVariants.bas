@@ -4729,6 +4729,13 @@ End Sub
 
 ' Updates a registered component once per ApplyThemeToPage pass. Composite
 ' components can use this for children that are temporarily detached from the tree.
+' Refreshes a component subtree even when its root is detached from the page tree.
+' Composite controls use this for cached/hidden content such as inactive tab pages.
+Public Sub UpdateThemeTree(vRootView As B4XView)
+	If vRootView.IsInitialized = False Then Return
+	UpdateThemeRecursive(vRootView)
+End Sub
+
 Public Sub UpdateThemeComponent(vView As B4XView)
     If vView.IsInitialized = False Then Return
     If ThemeComponents.IsInitialized = False Then Return
